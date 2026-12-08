@@ -1,5 +1,6 @@
 # Protect your database credentials and configuration
 config.php
+!app/Core/Config.php
 .env
 config.ini
 
