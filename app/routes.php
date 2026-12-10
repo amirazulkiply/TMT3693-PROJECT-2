@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 declare(strict_types=1);
 
 use App\Controllers\AuthController;
@@ -19,8 +19,10 @@ $router->post('/login',    [AuthController::class, 'login']);
 $router->post('/logout',   [AuthController::class, 'logout']);
 
 // Logged-in members
-$router->get('/dashboard', [DashboardController::class, 'member']);
-$router->get('/profile',   [ProfileController::class, 'edit']);
+$router->get('/dashboard',        [DashboardController::class, 'member']);
+$router->get('/profile',          [ProfileController::class, 'edit']);
+$router->post('/profile',         [ProfileController::class, 'update']);
+$router->post('/profile/password', [ProfileController::class, 'changePassword']);
 
 // Placeholders owned by other members (access control already in place)
 $router->get('/checkout',        [PlaceholderController::class, 'checkout']);
