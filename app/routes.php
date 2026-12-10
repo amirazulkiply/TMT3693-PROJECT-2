@@ -2,6 +2,8 @@
 declare(strict_types=1);
 
 use App\Controllers\AuthController;
+use App\Controllers\AuditLogController;
+use App\Controllers\OrderController;
 use App\Controllers\DashboardController;
 use App\Controllers\HomeController;
 use App\Controllers\PlaceholderController;
@@ -29,7 +31,11 @@ $router->get('/checkout',        [PlaceholderController::class, 'checkout']);
 $router->get('/admin',           [PlaceholderController::class, 'adminHome']);
 $router->get('/admin/products',  [PlaceholderController::class, 'adminProducts']);
 $router->post('/admin/products', [PlaceholderController::class, 'adminProducts']);
-$router->get('/admin/orders',    [PlaceholderController::class, 'adminOrders']);
-$router->post('/admin/orders',   [PlaceholderController::class, 'adminOrders']);
+// Member 7 Routes (Order Management)
+$router->get('/admin/orders', [OrderController::class, 'index']); // Shows the list of orders
+$router->post('/admin/orders/status', [OrderController::class, 'updateStatus']); // Handles the state change
 
+
+// Member 7 Routes (Admin Audit)
+$router->get('/admin/audit-logs', [AuditLogController::class, 'index']);
 return $router;

@@ -14,7 +14,7 @@ A mock online store selling authentic Sarawak crafts (Pua Kumbu textiles, ethnic
 | **Member 4** | `feat/m4-checkout` | Atomic Checkout (`SELECT ... FOR UPDATE`), Shipping Tiers & 5+2 Server Business Rules (`orders`, `order_items`) | Planned |
 | **Member 5** | `feat/m5-admin-crud` | Admin Product/Category CRUD, Secure Image Upload & `audit_logs` | Planned |
 | **Member 6** — Dayangku Siti Nurfatihah (`103835`)| `feat/m6-analytics` | Live Admin Analytics Dashboard, SQL Aggregates & 3 Chart.js Charts + 2 AJAX Filters | Planned |
-| **Member 7** | `feat/m7-orders-receipt` | Order State Machine, Printable Receipt, Email Logger, Audit Explorer & HTTPS Deployment | Planned |
+| **Member 7** - Siti Nur Amira Binti Zulkiply (`107599`)| `feat/m7-orders-receipt` | Order State Machine, Printable Receipt, Email Logger, Audit Explorer & HTTPS Deployment | Planned |
 
 ### Member 1 (`feat/m1-auth`) — Complete Module Map
 
