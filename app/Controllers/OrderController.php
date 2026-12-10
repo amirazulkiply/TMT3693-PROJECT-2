@@ -7,6 +7,27 @@ class OrderController {
     public function __construct($pdo) {
         $this->pdo = $pdo;
     }
+        // Show all orders for the admin to manage
+    public function index() {
+        // 1. Security Check
+        if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+            http_response_code(403);
+            die("Unauthorized access.");
+        }
+
+        // 2. Fetch all orders with the user's name
+        $stmt = $this->pdo->prepare("
+            SELECT o.*, u.full_name AS customer_name 
+            FROM orders o 
+            JOIN users u ON o.user_id = u.user_id 
+            ORDER BY o.created_at DESC
+        ");
+        $stmt->execute();
+        $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
+
+        // 3. Load the view (we will create this file in the next step)
+        require '../app/Views/admin/orders.php';
+    }
 
     // Admin updates order status
     public function updateStatus() {
