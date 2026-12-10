@@ -1,5 +1,6 @@
 # Protect your database credentials and configuration
 config.php
+!app/Core/Config.php
 .env
 config.ini
 
@@ -14,6 +15,11 @@ uploads/*
 # Logs
 *.log
 /logs/
+storage/logs/*.log
+tests/last_results.json
+
+# Archives
+*.zip
 
 # OS generated files
 .DS_Store
