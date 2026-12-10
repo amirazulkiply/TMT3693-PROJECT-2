@@ -1,0 +1,8 @@
+# Fallback for hosts whose document root is the project folder.
+# Best practice: point the document root at /public instead.
+RewriteEngine On
+RewriteRule ^$ public/ [L]
+RewriteRule ^(?!public/)(.*)$ public/$1 [L]
+# Never serve these from the web
+RedirectMatch 403 ^/(app|config|database|storage|tests)/
+RedirectMatch 403 /\.(env|git)
