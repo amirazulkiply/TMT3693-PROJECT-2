@@ -2,6 +2,7 @@
 declare(strict_types=1);
 
 use App\Controllers\AuthController;
+use App\Controllers\AuditLogController;
 use App\Controllers\DashboardController;
 use App\Controllers\HomeController;
 use App\Controllers\PlaceholderController;
@@ -32,4 +33,7 @@ $router->post('/admin/products', [PlaceholderController::class, 'adminProducts']
 $router->get('/admin/orders',    [PlaceholderController::class, 'adminOrders']);
 $router->post('/admin/orders',   [PlaceholderController::class, 'adminOrders']);
 
+
+// Member 7 Routes (Admin Audit)
+$router->get('/admin/audit-logs', [AuditLogController::class, 'index']);
 return $router;
