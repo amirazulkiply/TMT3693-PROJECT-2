@@ -16,6 +16,7 @@ uploads/*
 *.log
 /logs/
 storage/logs/*.log
+tests/last_results.json
 
 # Archives
 *.zip
