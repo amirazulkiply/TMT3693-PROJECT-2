@@ -1,0 +1,152 @@
+<!doctype html>
+<html lang="en-MY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1c3f34">
+  <title>My profile · KrafBorneo</title>
+  <link rel="stylesheet" href="./assets/css/krafborneo.css">
+  <script src="./assets/js/storefront.js" defer></script>
+</head>
+<body data-page="profile">
+<a href="#main" class="skip-link">Skip to content</a>
+
+<div class="proto-bar">
+  <div class="container proto-bar-inner">
+    <span>KrafBorneo Prototype · Role: <strong id="proto-role-label">Member</strong></span>
+    <div class="proto-bar-controls">
+      <button type="button" class="proto-btn" data-set-role="guest">Guest</button>
+      <button type="button" class="proto-btn" data-set-role="member">Member</button>
+      <button type="button" class="proto-btn" data-set-role="admin">Admin</button>
+    </div>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container masthead">
+    <a href="./index.html" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
+    <nav class="primary-nav" aria-label="Main navigation" id="shop-nav">
+      <a href="./index.html">Home</a>
+      <a href="./catalog.html">Shop crafts</a>
+      <a href="./index.html#our-story">Our story</a>
+      <a href="./admin.html" data-admin-nav-link hidden>Admin</a>
+    </nav>
+    <div class="header-actions">
+      <a href="./catalog.html#search" class="header-control search-link" aria-label="Search the catalogue"><span class="icon-search" aria-hidden="true"></span></a>
+      <span id="header-account-slot"><a href="./login.html" class="header-control login-link"><i class="icon-person" aria-hidden="true"></i><span class="control-label">Sign in</span></a></span>
+      <a class="header-control bag-link" href="./cart.html" data-open-drawer aria-label="Shopping bag"><i class="icon-bag" aria-hidden="true"></i><span class="control-label">Bag</span><span class="bag-count" data-cart-count>0</span></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="shop-nav" aria-label="Open navigation"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="container account-page">
+    <div id="prof-guard" class="account-card compact center-text" hidden>
+      <p class="error-code">302</p>
+      <h1>Sign in required</h1>
+      <p class="muted">Sign in to manage your delivery details and password.</p>
+      <p><a class="btn" href="./login.html">Sign in</a></p>
+    </div>
+
+    <div id="prof-card" class="account-card">
+      <h1>My profile</h1>
+      <p class="muted">Signed in as <strong id="prof-email-label">member@krafborneo.test</strong> (email cannot be changed).</p>
+      <p id="prof-flash" class="flash success" role="status" hidden></p>
+
+      <form id="profile-form" class="account-form" data-validate="profile" novalidate>
+        <div class="field account-field">
+          <label for="p-name">Full name</label>
+          <input id="p-name" name="full_name" type="text" data-rule="name" maxlength="100">
+          <p class="error" role="alert"></p>
+        </div>
+        <div class="field account-field">
+          <label for="p-phone">Mobile number</label>
+          <input id="p-phone" name="contact_no" type="tel" data-rule="phone" maxlength="15">
+          <p class="error" role="alert"></p>
+        </div>
+        <div class="field account-field">
+          <label for="p-addr">Delivery address</label>
+          <input id="p-addr" name="address" type="text" data-rule="address" maxlength="200">
+          <p class="error" role="alert"></p>
+        </div>
+        <div class="grid3">
+          <div class="field account-field">
+            <label for="p-post">Postcode</label>
+            <input id="p-post" name="postcode" type="text" data-rule="postcode" inputmode="numeric" maxlength="5">
+            <p class="error" role="alert"></p>
+          </div>
+          <div class="field account-field">
+            <label for="p-city">City</label>
+            <input id="p-city" name="city" type="text" data-rule="city" maxlength="60">
+            <p class="error" role="alert"></p>
+          </div>
+          <div class="field account-field">
+            <label for="p-state">State</label>
+            <select id="p-state" name="state" data-rule="state" data-states data-default="Sarawak">
+              <option value="">Select your state</option>
+            </select>
+            <p class="error" role="alert"></p>
+          </div>
+        </div>
+        <button class="btn" type="submit">Save changes</button>
+      </form>
+
+      <div class="section-divider">
+        <h2>Change password</h2>
+        <p class="muted">Updating your password immediately rotates your session ID.</p>
+        <form id="password-form" class="account-form" data-validate="password" novalidate>
+          <div class="field account-field">
+            <label for="pw-cur">Current password</label>
+            <input id="pw-cur" name="current_password" type="password" data-rule="required">
+            <p class="error" role="alert"></p>
+          </div>
+          <div class="field account-field">
+            <label for="pw-new">New password</label>
+            <input id="pw-new" name="new_password" type="password" data-rule="password" maxlength="64">
+            <p class="error" role="alert"></p>
+          </div>
+          <div class="meter" data-meter data-level="0" aria-live="polite"><span></span><small>10–64 characters with uppercase, lowercase, a number and a special character.</small></div>
+          <div class="field account-field">
+            <label for="pw-cfm">Confirm new password</label>
+            <input id="pw-cfm" name="new_password_confirm" type="password" data-rule="confirm" maxlength="64">
+            <p class="error" role="alert"></p>
+          </div>
+          <button class="btn" type="submit">Change password</button>
+        </form>
+      </div>
+
+      <div class="account-foot">
+        <a href="./orders.html">Order history</a>
+        <a href="./dashboard.html" style="margin-left:auto;">Back to dashboard</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog class="bag-drawer" aria-labelledby="drawer-title" data-cart-drawer>
+  <div class="drawer-header"><h2 id="drawer-title">Your bag</h2><button type="button" data-close-drawer aria-label="Close bag">×</button></div>
+  <p data-drawer-status role="status">Your bag is empty.</p>
+  <ul data-drawer-lines></ul>
+  <div data-drawer-summary hidden>
+    <p class="drawer-subtotal"><span>Subtotal</span><strong data-drawer-total></strong></p>
+    <a class="btn" href="./cart.html">View and edit bag</a>
+    <a class="btn btn-secondary" href="./checkout.html">Checkout</a>
+  </div>
+  <a href="./catalog.html" data-drawer-browse hidden>Explore the collection</a>
+</dialog>
+<div class="cart-toast" data-cart-feedback role="status" aria-live="polite" hidden></div>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <a href="./index.html" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
+    <span>Sarawak, Malaysia</span>
+    <nav aria-label="Footer navigation">
+      <a href="./catalog.html">Shop crafts</a>
+      <a href="./cart.html">Shopping bag</a>
+      <a href="./profile.html">My account</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
