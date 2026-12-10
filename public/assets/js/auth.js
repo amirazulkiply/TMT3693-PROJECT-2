@@ -169,4 +169,27 @@
         });
     });
   }
+
+  // ---- Mobile navigation drawer toggle (KrafBorneo editorial header) -------------------------
+  var menuBtn = document.querySelector('.menu-toggle');
+  var shopNav = document.querySelector('#shop-nav');
+  if (menuBtn && shopNav) {
+    function closeNav() {
+      shopNav.classList.remove('is-open');
+      menuBtn.setAttribute('aria-expanded', 'false');
+      menuBtn.setAttribute('aria-label', 'Open navigation');
+    }
+    menuBtn.addEventListener('click', function () {
+      var open = shopNav.classList.toggle('is-open');
+      menuBtn.setAttribute('aria-expanded', String(open));
+      menuBtn.setAttribute('aria-label', open ? 'Close navigation' : 'Open navigation');
+    });
+    shopNav.addEventListener('click', closeNav);
+    document.addEventListener('keydown', function (ev) {
+      if (ev.key === 'Escape' && shopNav.classList.contains('is-open')) {
+        closeNav();
+        menuBtn.focus();
+      }
+    });
+  }
 })();
