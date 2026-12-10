@@ -1,6 +1,7 @@
 <?php
 use App\Core\Csrf;
 use App\Services\Auth;
+use App\Services\UserValidator;
 
 $user = Auth::user();
 ?><!DOCTYPE html>
@@ -23,13 +24,13 @@ $user = Auth::user();
       <?php if ($user): ?>
         <a href="/dashboard">Dashboard</a>
         <a href="/profile">Profile</a>
-        <?php /* TODO (Member 1 - Part 2): Show /admin link when PlaceholderController / admin routes are added */ ?>
+        <?php if ($user['role'] === 'admin'): ?><a href="/admin">Admin</a><?php endif; ?>
         <form method="post" action="/logout" class="inline">
           <?= Csrf::field() ?>
           <button type="submit" class="link">Log out</button>
         </form>
       <?php else: ?>
-        <a href="/login">Log in</a>
+        <button type="button" class="link" data-open="login-dialog">Log in</button>
         <a class="btn small" href="/register">Register</a>
       <?php endif; ?>
     </nav>
@@ -45,6 +46,21 @@ $user = Auth::user();
 
 <footer class="site-footer"><div class="wrap">KrafBorneo | TMT3693 / TMN3223 Web Application Development | Mock store for coursework</div></footer>
 
-<?php /* TODO (Member 1 - Part 2): Add <dialog id="login-dialog"> for fetch() AJAX login */ ?>
+<?php if (!$user): ?>
+<dialog id="login-dialog" aria-labelledby="login-dialog-title">
+  <form method="post" action="/login" id="login-dialog-form" data-validate="login" data-ajax-login novalidate>
+    <h2 id="login-dialog-title">Log in</h2>
+    <?= Csrf::field() ?>
+    <?= field('dlg', 'email', 'Email', 'email', 'email', [], [], ['autocomplete' => 'email', 'maxlength' => '100']) ?>
+    <?= field('dlg', 'password', 'Password', 'password', 'required', [], [], ['autocomplete' => 'current-password']) ?>
+    <p class="error form-error" data-form-error role="alert"></p>
+    <div class="row">
+      <button type="submit" class="btn">Log in</button>
+      <button type="button" class="btn ghost" data-close="login-dialog">Cancel</button>
+    </div>
+    <p class="hint">New here? <a href="/register">Create an account</a></p>
+  </form>
+</dialog>
+<?php endif; ?>
 </body>
 </html>

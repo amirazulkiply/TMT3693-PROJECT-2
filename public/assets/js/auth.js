@@ -1,5 +1,5 @@
 /*
- * KrafBorneo - Member 1 front-end (Part 1 WIP): client-side validation and password strength meter.
+ * KrafBorneo - Member 1 front-end: client-side validation, password strength meter and the fetch() login dialog.
  * These checks give instant feedback only. The server (app/Services/UserValidator.php) repeats every rule,
  * because anything running in the browser can be bypassed.
  */
@@ -112,5 +112,61 @@
     }
   });
 
-  // TODO (Member 1 - Part 2): Add fetch('/login') AJAX dialog handler with X-CSRF-Token header
+  // ---- Login dialog: student-written fetch() call to the group's own /login endpoint ---------
+  function csrfToken() {
+    var m = document.querySelector('meta[name="csrf-token"]');
+    return m ? m.getAttribute('content') : '';
+  }
+
+  document.querySelectorAll('[data-open]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var dlg = document.getElementById(btn.getAttribute('data-open'));
+      if (dlg && typeof dlg.showModal === 'function') {
+        dlg.showModal();
+      } else {
+        window.location.href = '/login';          // very old browsers: use the normal login page
+      }
+    });
+  });
+  document.querySelectorAll('[data-close]').forEach(function (btn) {
+    btn.addEventListener('click', function () {
+      var dlg = document.getElementById(btn.getAttribute('data-close'));
+      if (dlg) dlg.close();
+    });
+  });
+
+  var loginForm = document.querySelector('form[data-ajax-login]');
+  if (loginForm) {
+    var formError = loginForm.querySelector('[data-form-error]');
+    loginForm.addEventListener('submit', function (ev) {
+      ev.preventDefault();
+      formError.textContent = '';
+      if (!checkForm(loginForm)) return;
+
+      var button = loginForm.querySelector('button[type="submit"]');
+      button.disabled = true;
+
+      fetch('/login', {
+        method: 'POST',
+        body: new FormData(loginForm),             // includes csrf_token; the header below is a second copy
+        headers: { 'X-CSRF-Token': csrfToken(), 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+        credentials: 'same-origin'
+      })
+        .then(function (res) {
+          return res.json().then(function (data) { return { status: res.status, data: data }; });
+        })
+        .then(function (r) {
+          if (r.data && r.data.ok) {
+            window.location.href = r.data.redirect || '/dashboard';   // DOM/page changes only after the server says OK
+          } else {
+            formError.textContent = (r.data && r.data.message) || 'Login failed. Please try again.';
+            button.disabled = false;
+          }
+        })
+        .catch(function () {
+          formError.textContent = 'Could not reach the server. Check your connection and try again.';
+          button.disabled = false;
+        });
+    });
+  }
 })();
