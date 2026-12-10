@@ -10,10 +10,11 @@ use App\Core\View;
 use App\Middleware\AuthMiddleware;
 use App\Models\User;
 use App\Services\Auth;
+use App\Services\LoginThrottle;
 use App\Services\UserValidator;
 use PDOException;
 
-/** AuthCtrl: registration, login and logout (Member 1 - Part 1 WIP). */
+/** AuthCtrl: registration, login and logout. */
 final class AuthController
 {
     public function showRegister(): void
@@ -80,8 +81,11 @@ final class AuthController
 
         $email    = strtolower(trim(Request::str('email')));
         $password = Request::str('password');
+        $ip       = Request::ip();
 
-        // TODO (Member 1 - Part 2): Wire LoginThrottle::isLocked() and LoginThrottle::record() (5 failed attempts -> 15-min HTTP 429 lockout)
+        if (LoginThrottle::isLocked($email, $ip)) {
+            $this->failLogin('Too many failed attempts. Please wait 15 minutes and try again.', $email, 429);
+        }
 
         $user = ($email !== '' && strlen($email) <= 100) ? User::findByEmail($email) : null;
 
@@ -90,11 +94,11 @@ final class AuthController
         $valid = password_verify($password, $hash) && $user !== null;
 
         if (!$valid) {
-            // TODO (Member 1 - Part 2): Record failed attempt in login_attempts via LoginThrottle::record($email, $ip, false)
+            LoginThrottle::record($email, $ip, false);
             $this->failLogin('Invalid email or password.', $email, 401);   // one generic message for every failure
         }
         if ($user['status'] !== 'active') {
-            // TODO (Member 1 - Part 2): Record failed attempt for inactive account via LoginThrottle::record($email, $ip, false)
+            LoginThrottle::record($email, $ip, false);
             $this->failLogin('This account is not active. Please contact the shop administrator.', $email, 403);
         }
 
@@ -103,11 +107,11 @@ final class AuthController
             User::updatePassword((int) $user['user_id'], UserValidator::hash($password));
         }
 
-        // TODO (Member 1 - Part 2): Record successful login and reset failure counter via LoginThrottle::record($email, $ip, true)
+        LoginThrottle::record($email, $ip, true);
         User::touchLogin((int) $user['user_id']);
         Auth::login($user);   // regenerates session ID and CSRF token
 
-        $default = '/dashboard';   // TODO (Member 1 - Part 2): Redirect admin role to /admin once PlaceholderController is added
+        $default = $user['role'] === 'admin' ? '/admin' : '/dashboard';
         $to      = Auth::pullIntended() ?? $default;
         if (Request::wantsJson()) {
             Response::json(['ok' => true, 'redirect' => $to]);
