@@ -62,3 +62,8 @@ A mock online store selling authentic Sarawak crafts (Pua Kumbu textiles, ethnic
 - Place `AuthMiddleware::requireLogin()` or `AuthMiddleware::requireRole('admin')` on the **first line** of every protected controller action (including `fetch()` JSON endpoints).
 - Include `<?= Csrf::field() ?>` in every POST `<form>`, and send header `X-CSRF-Token` from `<meta name="csrf-token">` on every `fetch()` mutation request.
 - Escape every HTML value with `e()`, use PDO prepared statements only, and read the active user ID strictly from `Auth::user()`.
+
+### Shared Editorial Design & HTML Templates (`frontend/`)
+
+- **Shared Assets (`public/assets/`):** Local **Instrument Serif** & **DM Sans** fonts (`public/assets/fonts/`, SIL Open Font License 1.1) and all 20 studio WebP craft photos (`public/assets/img/hero.webp`, `product-01.webp` … `product-20.webp`) are ready for every member's PHP views.
+- **Standalone HTML Reference Layouts (`frontend/`):** Double-click `frontend/index.html` in any browser (no PHP/XAMPP required) to preview or reuse the exact editorial markup and CSS classes for Catalogue (`catalog.html`, `product.html`), Bag (`cart.html`), Checkout (`checkout.html`), Orders & Receipt (`orders.html`), and Admin Analytics/CRUD (`admin.html`).
