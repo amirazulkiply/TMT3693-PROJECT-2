@@ -5,7 +5,7 @@
 **Course:** TMT3693 / TMN3223 Web Application Development — Final Assessment  
 **Stack:** Plain PHP 8.2+ (MVC, PDO prepared statements), MySQL / MariaDB (InnoDB), plain HTML5, CSS3 & JavaScript (`fetch()` AJAX)
 
-> This branch contains **strictly Member 1's owned full-stack module** (Authentication, Profile, Security, Core MVC Foundation, Database Schema `01_users_auth.sql`, Automated 38-Check Verification Suite, and Architecture Diagram).
+> Member 1 full-stack module (Authentication, Profile, RBAC Security, Core MVC Foundation, `database/01_users_auth.sql`, and Automated 38-Check Verification Suite) — open for all KrafBorneo group members to view and integrate.
 
 ## Owned Files & Technical Scope
 
@@ -51,4 +51,4 @@
 - Register routes in `app/routes.php` and place numbered SQL migrations as `database/02_...sql` … `07_...sql`.
 - Put `AuthMiddleware::requireLogin()` or `AuthMiddleware::requireRole('admin')` on the first line of every protected controller action (including JSON/AJAX endpoints).
 - Include `<?= Csrf::field() ?>` in every POST form and send header `X-CSRF-Token` from `<meta name="csrf-token">` in every `fetch()` mutation request.
-- Escape every dynamic HTML output with `e()`, run SQL exclusively through `Database::pdo()->prepare()`, and take `user_id` strictly from `Auth::user()`.
+- Escape every dynamic HTML output with `e()`, run SQL through `Database::pdo()->prepare()`, and read `user_id` from `Auth::user()`.
