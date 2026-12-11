@@ -1,64 +1,100 @@
 <?php
 use App\Core\Csrf;
+use App\Core\Request;
 use App\Services\Auth;
-use App\Services\UserValidator;
 
 $user = Auth::user();
-?><!DOCTYPE html>
-<html lang="en">
+$path = Request::path();
+?><!doctype html>
+<html lang="en-MY">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
   <meta name="csrf-token" content="<?= e(Csrf::token()) ?>">
+  <meta name="theme-color" content="#1c3f34">
   <title><?= e($title) ?></title>
+  <link rel="stylesheet" href="/assets/fonts/fonts.css">
   <link rel="stylesheet" href="/assets/css/style.css">
   <script src="/assets/js/auth.js" defer></script>
 </head>
 <body>
-<a class="skip" href="#main">Skip to main content</a>
+<a href="#main" class="skip-link">Skip to content</a>
+
 <header class="site-header">
-  <div class="wrap bar">
-    <a class="brand" href="/">Kraf<span>Borneo</span></a>
-    <nav aria-label="Main">
-      <a href="/">Home</a>
+  <div class="container masthead">
+    <a href="/" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
+    <nav class="primary-nav" aria-label="Main navigation" id="shop-nav">
+      <a href="/"<?= $path === '/' ? ' aria-current="page"' : '' ?>>Home</a>
+      <a href="/#our-story">Our story</a>
       <?php if ($user): ?>
-        <a href="/dashboard">Dashboard</a>
-        <a href="/profile">Profile</a>
-        <?php if ($user['role'] === 'admin'): ?><a href="/admin">Admin</a><?php endif; ?>
-        <form method="post" action="/logout" class="inline">
-          <?= Csrf::field() ?>
-          <button type="submit" class="link">Log out</button>
-        </form>
-      <?php else: ?>
-        <button type="button" class="link" data-open="login-dialog">Log in</button>
-        <a class="btn small" href="/register">Register</a>
+        <a href="/dashboard"<?= $path === '/dashboard' ? ' aria-current="page"' : '' ?>>Dashboard</a>
+        <a href="/profile"<?= $path === '/profile' ? ' aria-current="page"' : '' ?>>My profile</a>
+        <?php if ($user['role'] === 'admin'): ?>
+          <a href="/admin"<?= str_starts_with($path, '/admin') ? ' aria-current="page"' : '' ?>>Admin</a>
+        <?php endif; ?>
       <?php endif; ?>
     </nav>
+    <div class="header-actions">
+      <?php if ($user): ?>
+        <details class="account-menu">
+          <summary class="header-control" aria-label="Account menu"><i class="icon-person" aria-hidden="true"></i><span class="control-label">Account</span></summary>
+          <div class="account-drop">
+            <a href="/dashboard">My dashboard</a>
+            <a href="/profile">My profile</a>
+            <?php if ($user['role'] === 'admin'): ?><a href="/admin">Admin area</a><?php endif; ?>
+            <form method="post" action="/logout">
+              <?= Csrf::field() ?>
+              <button type="submit">Sign out</button>
+            </form>
+          </div>
+        </details>
+      <?php else: ?>
+        <button type="button" class="header-control link-reset" data-open="login-dialog" aria-label="Sign in"><i class="icon-person" aria-hidden="true"></i><span class="control-label">Sign in</span></button>
+        <a href="/register" class="header-control"<?= $path === '/register' ? ' aria-current="page"' : '' ?>><span class="control-label">Register</span></a>
+      <?php endif; ?>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="shop-nav" aria-label="Open navigation"><span></span></button>
+    </div>
   </div>
 </header>
 
-<main id="main" class="wrap">
-  <?php foreach ($flash as $f): ?>
-    <div class="flash <?= e($f['type']) ?>" role="status"><?= e($f['message']) ?></div>
-  <?php endforeach; ?>
+<?php if (!empty($flash)): ?>
+  <div class="container flashes" role="status">
+    <?php foreach ($flash as $f): ?>
+      <p class="flash <?= e($f['type']) ?>"><?= e($f['message']) ?></p>
+    <?php endforeach; ?>
+  </div>
+<?php endif; ?>
+
+<main id="main" tabindex="-1">
   <?= $content ?>
 </main>
 
-<footer class="site-footer"><div class="wrap">KrafBorneo | TMT3693 / TMN3223 Web Application Development | Mock store for coursework</div></footer>
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <a href="/" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
+    <span>Sarawak, Malaysia</span>
+    <nav aria-label="Footer navigation">
+      <a href="/">Home</a>
+      <a href="/#our-story">Our story</a>
+      <a href="<?= $user ? '/profile' : '/login' ?>">My account</a>
+    </nav>
+  </div>
+</footer>
 
 <?php if (!$user): ?>
-<dialog id="login-dialog" aria-labelledby="login-dialog-title">
-  <form method="post" action="/login" id="login-dialog-form" data-validate="login" data-ajax-login novalidate>
-    <h2 id="login-dialog-title">Log in</h2>
+<dialog id="login-dialog" class="login-modal" aria-labelledby="login-dialog-title">
+  <form method="post" action="/login" id="login-dialog-form" class="account-form" data-validate="login" data-ajax-login novalidate>
+    <h2 id="login-dialog-title">Sign in</h2>
+    <p class="muted">Access your KrafBorneo account and saved delivery details.</p>
     <?= Csrf::field() ?>
-    <?= field('dlg', 'email', 'Email', 'email', 'email', [], [], ['autocomplete' => 'email', 'maxlength' => '100']) ?>
-    <?= field('dlg', 'password', 'Password', 'password', 'required', [], [], ['autocomplete' => 'current-password']) ?>
+    <?= field('dlg', 'email', 'Email address', 'email', 'email', [], [], ['autocomplete' => 'email', 'maxlength' => '100']) ?>
+    <?= field('dlg', 'password', 'Password', 'password', 'required', [], [], ['autocomplete' => 'current-password', 'maxlength' => '64']) ?>
     <p class="error form-error" data-form-error role="alert"></p>
-    <div class="row">
-      <button type="submit" class="btn">Log in</button>
-      <button type="button" class="btn ghost" data-close="login-dialog">Cancel</button>
+    <div class="row-actions">
+      <button type="submit" class="btn">Sign in</button>
+      <button type="button" class="btn btn-secondary" data-close="login-dialog">Cancel</button>
     </div>
-    <p class="hint">New here? <a href="/register">Create an account</a></p>
+    <p class="account-foot">New to KrafBorneo? <a href="/register">Create an account</a></p>
   </form>
 </dialog>
 <?php endif; ?>
