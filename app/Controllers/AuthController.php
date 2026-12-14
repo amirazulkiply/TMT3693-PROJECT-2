@@ -79,44 +79,59 @@ final class AuthController
     {
         AuthMiddleware::guestOnly();
 
-        $email    = strtolower(trim(Request::str('email')));
-        $password = Request::str('password');
-        $ip       = Request::ip();
+        try {
+            $email    = strtolower(trim(Request::str('email')));
+            $password = Request::str('password');
+            $ip       = Request::ip();
 
-        if (LoginThrottle::isLocked($email, $ip)) {
-            $this->failLogin('Too many failed attempts. Please wait 15 minutes and try again.', $email, 429);
+            if (LoginThrottle::isLocked($email, $ip)) {
+                $this->failLogin('Too many failed attempts. Please wait 15 minutes and try again.', $email, 429);
+            }
+
+            $user = ($email !== '' && strlen($email) <= 100) ? User::findByEmail($email) : null;
+
+            // Always run password_verify, even for unknown emails, so timing does not reveal which emails exist.
+            $hash  = $user['password_hash'] ?? Auth::DUMMY_HASH;
+            $valid = password_verify($password, $hash) && $user !== null;
+
+            if (!$valid) {
+                LoginThrottle::record($email, $ip, false);
+                $this->failLogin('Invalid email or password.', $email, 401);   // one generic message for every failure
+            }
+            
+            if ($user['status'] !== 'active') {
+                LoginThrottle::record($email, $ip, false);
+                $this->failLogin('This account is not active. Please contact the shop administrator.', $email, 403);
+            }
+
+            // Upgrade the hash silently if the cost setting has been raised since it was created.
+            try {
+                $cost = (int) \App\Core\Config::get('BCRYPT_COST', '12');
+                if (password_needs_rehash($user['password_hash'], PASSWORD_BCRYPT, ['cost' => $cost])) {
+                    User::updatePassword((int) $user['user_id'], UserValidator::hash($password));
+                }
+            } catch (\Exception $e) {
+                // If the config fails, we silently ignore it and let the user log in anyway
+            }
+
+            LoginThrottle::record($email, $ip, true);
+            User::touchLogin((int) $user['user_id']);
+            Auth::login($user);   // regenerates session ID and CSRF token
+
+            $default = $user['role'] === 'admin' ? '/admin' : '/dashboard';
+            $to      = Auth::pullIntended() ?? $default;
+            if (Request::wantsJson()) {
+                Response::json(['ok' => true, 'redirect' => $to]);
+            }
+            Response::redirect($to);
+
+        } catch (\Throwable $e) {
+            // THIS WILL SHOW YOU EXACTLY WHAT IS WRONG ON THE SCREEN
+            if (Request::wantsJson()) {
+                Response::json(['ok' => false, 'message' => 'SYSTEM ERROR: ' . $e->getMessage()], 500);
+            }
+            die("SYSTEM ERROR: " . $e->getMessage());
         }
-
-        $user = ($email !== '' && strlen($email) <= 100) ? User::findByEmail($email) : null;
-
-        // Always run password_verify, even for unknown emails, so timing does not reveal which emails exist.
-        $hash  = $user['password_hash'] ?? Auth::DUMMY_HASH;
-        $valid = password_verify($password, $hash) && $user !== null;
-
-        if (!$valid) {
-            LoginThrottle::record($email, $ip, false);
-            $this->failLogin('Invalid email or password.', $email, 401);   // one generic message for every failure
-        }
-        if ($user['status'] !== 'active') {
-            LoginThrottle::record($email, $ip, false);
-            $this->failLogin('This account is not active. Please contact the shop administrator.', $email, 403);
-        }
-
-        // Upgrade the hash silently if the cost setting has been raised since it was created.
-        if (password_needs_rehash($user['password_hash'], PASSWORD_BCRYPT, ['cost' => (int) \App\Core\Config::get('BCRYPT_COST', '12')])) {
-            User::updatePassword((int) $user['user_id'], UserValidator::hash($password));
-        }
-
-        LoginThrottle::record($email, $ip, true);
-        User::touchLogin((int) $user['user_id']);
-        Auth::login($user);   // regenerates session ID and CSRF token
-
-        $default = $user['role'] === 'admin' ? '/admin' : '/dashboard';
-        $to      = Auth::pullIntended() ?? $default;
-        if (Request::wantsJson()) {
-            Response::json(['ok' => true, 'redirect' => $to]);
-        }
-        Response::redirect($to);
     }
 
     private function failLogin(string $message, string $email, int $status): never

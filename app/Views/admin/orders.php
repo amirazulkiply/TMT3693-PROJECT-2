@@ -58,6 +58,8 @@
                 </td>
                 <td>
                     <form method="POST" action="/admin/orders/status" class="action-form">
+                        <!-- ADDED CSRF TOKEN HERE -->
+                        <input type="hidden" name="csrf_token" value="<?= \App\Core\Csrf::token() ?>">
                         <input type="hidden" name="order_id" value="<?= $order['order_id'] ?>">
                         
                         <select name="new_status" required>

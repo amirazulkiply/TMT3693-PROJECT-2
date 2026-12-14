@@ -2,12 +2,12 @@
 declare(strict_types=1);
 
 use App\Controllers\AuthController;
-use App\Controllers\AuditLogController;
-use App\Controllers\OrderController;
 use App\Controllers\DashboardController;
 use App\Controllers\HomeController;
 use App\Controllers\PlaceholderController;
 use App\Controllers\ProfileController;
+use App\Controllers\AuditLogController;
+use App\Controllers\OrderController;
 use App\Core\Router;
 
 $router = new Router();
