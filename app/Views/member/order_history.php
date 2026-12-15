@@ -27,7 +27,7 @@
 
                 <div class="order-timeline">
                     <?php if ($cancelled): ?>
-                        <span class="step active" style="background:#c0392b;"><?= htmlspecialchars($status) ?></span>
+                        <span class="step step-cancelled"><?= htmlspecialchars($status) ?></span>
                     <?php else: ?>
                         <?php foreach ($steps as $step): ?>
                             <span class="step <?= ($step === $status) ? 'active' : '' ?>"><?= htmlspecialchars($step) ?></span>
