@@ -22,23 +22,27 @@ $router->post('/login',    [AuthController::class, 'login']);
 $router->post('/logout',   [AuthController::class, 'logout']);
 
 // Logged-in members
-$router->get('/dashboard',        [DashboardController::class, 'member']);
-$router->get('/profile',          [ProfileController::class, 'edit']);
-$router->post('/profile',         [ProfileController::class, 'update']);
+$router->get('/dashboard',         [DashboardController::class, 'member']);
+$router->get('/profile',           [ProfileController::class, 'edit']);
+$router->post('/profile',          [ProfileController::class, 'update']);
 $router->post('/profile/password', [ProfileController::class, 'changePassword']);
 
-// Placeholders owned by other members (access control already in place)
-$router->get('/checkout',        [PlaceholderController::class, 'checkout']);
-$router->get('/admin', [OrderController::class, 'adminDashboard']);$router->get('/admin/products',  [PlaceholderController::class, 'adminProducts']);
-$router->post('/admin/products', [PlaceholderController::class, 'adminProducts']);
-// Member 7 Routes (Order Management)
-$router->get('/admin/orders', [OrderController::class, 'index']); // Shows the list of orders
-$router->post('/admin/orders/status', [OrderController::class, 'updateStatus']); // Handles the state change
+// Placeholders owned by other members
+$router->get('/checkout',         [PlaceholderController::class, 'checkout']);
+$router->get('/admin/products',   [PlaceholderController::class, 'adminProducts']);
+$router->post('/admin/products',  [PlaceholderController::class, 'adminProducts']);
 
-// Member 7 Routes (Member Order History & Receipt)
-$router->get('/member/orders', [OrderHistoryController::class, 'index']);
+// Member 7 Routes — Admin Dashboard & Order Management
+$router->get('/admin',                [OrderController::class, 'adminDashboard']);
+$router->get('/admin/dashboard',      [OrderController::class, 'adminDashboard']);
+$router->get('/admin/orders',         [OrderController::class, 'index']);
+$router->post('/admin/orders/status', [OrderController::class, 'updateStatus']);
+
+// Member 7 Routes — Member Order History & Receipt
+$router->get('/member/orders',  [OrderHistoryController::class, 'index']);
 $router->get('/member/receipt', [OrderHistoryController::class, 'receipt']);
 
-// Member 7 Routes (Admin Audit)
+// Member 7 Routes — Admin Audit Trail
 $router->get('/admin/audit-logs', [AuditLogController::class, 'index']);
+
 return $router;
