@@ -55,6 +55,17 @@
         </div>
         
         <button class="btn-print" onclick="window.print()">Print Receipt</button>
+        <?php if (!empty($notifications)): ?>
+        <hr style="margin:30px 0;">
+        <h4>Email Notification Log</h4>
+        <?php foreach ($notifications as $n): ?>
+            <div style="border:1px solid #ddd; padding:10px; margin-bottom:10px; font-size:13px;">
+                <strong><?= htmlspecialchars($n['subject']) ?></strong><br>
+                <small><?= htmlspecialchars($n['sent_at']) ?></small>
+                <p><?= nl2br(htmlspecialchars($n['body'])) ?></p>
+            </div>
+        <?php endforeach; ?>
+    <?php endif; ?>
     </div>
 </body>
 </html>

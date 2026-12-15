@@ -71,6 +71,7 @@
                             <option value="Failed">Mark as Failed</option>
                         </select>
                         
+                        <input type="text" name="reason" placeholder="Audit reason (required)" required style="padding:5px;">
                         <button type="submit">Update</button>
                     </form>
                 </td>

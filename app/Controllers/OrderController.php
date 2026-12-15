@@ -1,69 +1,53 @@
 <?php
-declare(strict_types=1);
-
 namespace App\Controllers;
 
 use PDO;
 use Exception;
-use App\Core\Database; // Use the Database class
 
 class OrderController {
-    
-    // Show all orders for the admin to manage
+    private $pdo;
+
+    public function __construct($pdo) {
+        $this->pdo = $pdo;
+    }
+
     public function index() {
-        // Get the database connection using the exact method from Database.php
-        $pdo = Database::pdo(); 
-
-        // 1. Security Check
-        if (!isset($_SESSION['uid'])) {
+        if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
             http_response_code(403);
-            die("Unauthorized access. Please log in.");
+            die("Unauthorized access.");
         }
 
-        // Check if admin
-        $stmt = $pdo->prepare("SELECT role FROM users WHERE user_id = ?");
-        $stmt->execute([$_SESSION['uid']]);
-        $user = $stmt->fetch();
-        
-        if (!$user || $user['role'] !== 'admin') {
-            http_response_code(403);
-            die("Unauthorized access. Admin only.");
-        }
+        $stmt = $this->pdo->prepare("
+            SELECT o.*, u.full_name AS customer_name 
+            FROM orders o 
+            JOIN users u ON o.user_id = u.user_id 
+            ORDER BY o.created_at DESC
+        ");
+        $stmt->execute();
+        $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        // 2. Fetch all orders
-        try {
-            $stmt = $pdo->prepare("
-                SELECT o.*, u.full_name AS customer_name 
-                FROM orders o 
-                JOIN users u ON o.user_id = u.user_id 
-                ORDER BY o.created_at DESC
-            ");
-            $stmt->execute();
-            $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
-        } catch (Exception $e) {
-            die("DATABASE ERROR: " . $e->getMessage());
-        }
-
-        // 3. Load the view
         require '../app/Views/admin/orders.php';
     }
 
-    // Admin updates order status
     public function updateStatus() {
-        $pdo = Database::pdo(); // Get connection here too
-
-        // 1. Security Check
-        if (!isset($_SESSION['uid'])) {
+        if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
             http_response_code(403);
             die("Unauthorized access.");
         }
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $order_id = $_POST['order_id'];
-            $new_status = $_POST['new_status'];
-            $admin_id = $_SESSION['uid'];
+            $order_id   = (int)($_POST['order_id'] ?? 0);
+            $new_status = trim($_POST['new_status'] ?? '');
+            $reason     = trim($_POST['reason'] ?? '');
+            $admin_id   = (int)$_SESSION['user_id'];
 
-            // 2. Valid State Transitions Matrix
+            // Business Rule #4: Audit reason enforcement
+            if ($reason === '') {
+                $_SESSION['error'] = "Audit reason is required for status changes.";
+                header("Location: /admin/orders");
+                exit;
+            }
+
             $allowedTransitions = [
                 'Pending Payment' => ['Confirmed', 'Cancelled', 'Failed'],
                 'Confirmed'       => ['Processing', 'Cancelled'],
@@ -74,45 +58,61 @@ class OrderController {
             ];
 
             try {
-                $pdo->beginTransaction();
+                $this->pdo->beginTransaction();
 
-                // 3. Lock the row and get current status
-                $stmt = $pdo->prepare("SELECT order_status FROM orders WHERE order_id = ? FOR UPDATE");
+                $stmt = $this->pdo->prepare("SELECT order_status, user_id FROM orders WHERE order_id = ? FOR UPDATE");
                 $stmt->execute([$order_id]);
-                $order = $stmt->fetch();
+                $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
-                if (!$order) {
-                    throw new Exception("Order not found.");
-                }
+                if (!$order) throw new Exception("Order not found.");
 
                 $current_status = $order['order_status'];
 
-                // 4. Validate the transition
                 if (!in_array($new_status, $allowedTransitions[$current_status])) {
                     throw new Exception("Invalid state transition from '$current_status' to '$new_status'.");
                 }
 
-                // 5. Update the order
-                $updateStmt = $pdo->prepare("UPDATE orders SET order_status = ? WHERE order_id = ?");
+                // Update order status
+                $updateStmt = $this->pdo->prepare("UPDATE orders SET order_status = ? WHERE order_id = ?");
                 $updateStmt->execute([$new_status, $order_id]);
 
-                // 6. Write to Audit Log
-                $auditStmt = $pdo->prepare("
-                    INSERT INTO audit_logs (admin_user_id, action_type, target_id, old_value, new_value, reason) 
-                    VALUES (?, 'ORDER_STATUS_CHANGE', ?, ?, ?, 'Admin status update')
-                ");
-                $auditStmt->execute([$admin_id, $order_id, $current_status, $new_status]);
+                // Business Rule #2: Stock restoration on Cancelled
+                if ($new_status === 'Cancelled') {
+                    $itemStmt = $this->pdo->prepare("SELECT product_id, quantity FROM order_items WHERE order_id = ?");
+                    $itemStmt->execute([$order_id]);
+                    $items = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
 
-                $pdo->commit();
-                
+                    $restoreStmt = $this->pdo->prepare("UPDATE products SET stock_qty = stock_qty + ?, is_available = 1 WHERE product_id = ?");
+                    foreach ($items as $item) {
+                        $restoreStmt->execute([$item['quantity'], $item['product_id']]);
+                    }
+                }
+
+                // Audit log
+                $auditStmt = $this->pdo->prepare("
+                    INSERT INTO audit_logs (admin_user_id, action_type, target_id, old_value, new_value, reason) 
+                    VALUES (?, 'ORDER_STATUS_CHANGE', ?, ?, ?, ?)
+                ");
+                $auditStmt->execute([$admin_id, $order_id, $current_status, $new_status, $reason]);
+
+                // Email notification logger
+                $emailStmt = $this->pdo->prepare("
+                    INSERT INTO email_notifications (order_id, user_id, subject, body, sent_at) 
+                    VALUES (?, ?, ?, ?, NOW())
+                ");
+                $subject = "KrafBorneo Order Update: Order #$order_id is now $new_status";
+                $body = "Your order status has been updated from $current_status to $new_status. Reason: $reason";
+                $emailStmt->execute([$order_id, $order['user_id'], $subject, $body]);
+
+                $this->pdo->commit();
                 $_SESSION['flash'] = "Order #$order_id updated to $new_status successfully.";
-                header("Location: /admin/orders"); 
+                header("Location: /admin/orders");
                 exit;
 
             } catch (Exception $e) {
-                $pdo->rollBack();
+                $this->pdo->rollBack();
                 $_SESSION['error'] = $e->getMessage();
-                header("Location: /admin/orders"); 
+                header("Location: /admin/orders");
                 exit;
             }
         }

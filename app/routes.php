@@ -8,6 +8,7 @@ use App\Controllers\PlaceholderController;
 use App\Controllers\ProfileController;
 use App\Controllers\AuditLogController;
 use App\Controllers\OrderController;
+use App\Controllers\OrderHistoryController;
 use App\Core\Router;
 
 $router = new Router();
@@ -35,6 +36,9 @@ $router->post('/admin/products', [PlaceholderController::class, 'adminProducts']
 $router->get('/admin/orders', [OrderController::class, 'index']); // Shows the list of orders
 $router->post('/admin/orders/status', [OrderController::class, 'updateStatus']); // Handles the state change
 
+// Member 7 Routes (Member Order History & Receipt)
+$router->get('/member/orders', [OrderHistoryController::class, 'index']);
+$router->get('/member/receipt', [OrderHistoryController::class, 'receipt']);
 
 // Member 7 Routes (Admin Audit)
 $router->get('/admin/audit-logs', [AuditLogController::class, 'index']);
