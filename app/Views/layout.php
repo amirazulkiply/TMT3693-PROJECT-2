@@ -15,6 +15,7 @@ $path = Request::path();
   <title><?= e($title) ?></title>
   <link rel="stylesheet" href="/assets/fonts/fonts.css">
   <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/catalog.css">
   <script src="/assets/js/auth.js" defer></script>
 </head>
 <body>
@@ -25,7 +26,7 @@ $path = Request::path();
     <a href="/" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
     <nav class="primary-nav" aria-label="Main navigation" id="shop-nav">
       <a href="/"<?= $path === '/' ? ' aria-current="page"' : '' ?>>Home</a>
-      <a href="/#craft-edit">Shop crafts</a>
+      <a href="/products"<?= str_starts_with($path, '/products') || str_starts_with($path, '/product') ? ' aria-current="page"' : '' ?>>Shop crafts</a>
       <a href="/#our-story">Our story</a>
       <?php if ($user): ?>
         <a href="/member/orders"<?= str_starts_with($path, '/member/orders') ? ' aria-current="page"' : '' ?>>My Orders</a>
@@ -35,7 +36,7 @@ $path = Request::path();
       <?php endif; ?>
     </nav>
     <div class="header-actions">
-      <a href="/#craft-edit" class="header-control search-link" aria-label="Explore the collection"><span class="icon-search" aria-hidden="true"></span></a>
+      <a href="/products" class="header-control search-link" aria-label="Search and filter crafts"><span class="icon-search" aria-hidden="true"></span></a>
       <?php if ($user): ?>
         <details class="account-menu">
           <summary class="header-control" aria-label="Account menu"><i class="icon-person" aria-hidden="true"></i><span class="control-label">Account</span></summary>
@@ -81,7 +82,7 @@ $path = Request::path();
     <a href="/" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
     <span>Sarawak, Malaysia</span>
     <nav aria-label="Footer navigation">
-      <a href="/#craft-edit">Shop crafts</a>
+      <a href="/products">Shop crafts</a>
       <a href="/checkout">Shopping bag</a>
       <?php if ($user): ?>
         <a href="/member/orders">My orders</a>

@@ -2,12 +2,13 @@
 declare(strict_types=1);
 
 use App\Controllers\AuthController;
+use App\Controllers\CatalogController;
 use App\Controllers\DashboardController;
 use App\Controllers\HomeController;
+use App\Controllers\OrderController;
 use App\Controllers\PlaceholderController;
 use App\Controllers\ProfileController;
 use App\Controllers\AuditLogController;
-use App\Controllers\OrderController;
 use App\Controllers\OrderHistoryController;
 use App\Core\Router;
 
@@ -15,6 +16,8 @@ $router = new Router();
 
 // Public
 $router->get('/',          [HomeController::class, 'index']);
+$router->get('/products',  [CatalogController::class, 'index']);
+$router->get('/product',   [CatalogController::class, 'show']);
 $router->get('/register',  [AuthController::class, 'showRegister']);
 $router->post('/register', [AuthController::class, 'register']);
 $router->get('/login',     [AuthController::class, 'showLogin']);
