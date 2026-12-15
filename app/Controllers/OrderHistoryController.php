@@ -1,24 +1,28 @@
 <?php
+declare(strict_types=1);
+
 namespace App\Controllers;
 
 use PDO;
 use Exception;
+use App\Core\Database;
+use App\Services\Auth;
 
 class OrderHistoryController {
-    private $pdo;
+    private PDO $pdo;
 
-    public function __construct($pdo) {
-        $this->pdo = $pdo;
+    public function __construct() {
+        $this->pdo = Database::pdo();
     }
 
-    // Member: View order history + status timeline
     public function index() {
-        if (!isset($_SESSION['user_id'])) {
+        $user = Auth::user();
+        if (!$user) {
             header("Location: /login");
             exit;
         }
 
-        $userId = (int)$_SESSION['user_id'];
+        $userId = (int)$user['user_id'];
 
         $stmt = $this->pdo->prepare("
             SELECT o.*, COUNT(oi.order_item_id) AS item_count
@@ -31,19 +35,23 @@ class OrderHistoryController {
         $stmt->execute([$userId]);
         $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-        require '../app/Views/member/order_history.php';
+        $title = "My Orders - KrafBorneo";
+        ob_start();
+        require __DIR__ . '/../Views/member/order_history.php';
+        $content = ob_get_clean();
+        require __DIR__ . '/../Views/layout.php';
     }
 
-    // Member: Secure receipt view (ownership check)
     public function receipt() {
-        if (!isset($_SESSION['user_id'])) {
+        $user = Auth::user();
+        if (!$user) {
             header("Location: /login");
             exit;
         }
 
         $orderId = (int)($_GET['order_id'] ?? 0);
-        $userId  = (int)$_SESSION['user_id'];
-        $isAdmin = ($_SESSION['role'] ?? '') === 'admin';
+        $userId  = (int)$user['user_id'];
+        $isAdmin = ($user['role'] ?? '') === 'admin';
 
         try {
             $sql = "
@@ -78,7 +86,6 @@ class OrderHistoryController {
             $itemStmt->execute([$orderId]);
             $items = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
 
-            // Email notification log for this order
             $emailStmt = $this->pdo->prepare("
                 SELECT * FROM email_notifications
                 WHERE order_id = ? AND user_id = ?
@@ -87,7 +94,11 @@ class OrderHistoryController {
             $emailStmt->execute([$orderId, $order['user_id']]);
             $notifications = $emailStmt->fetchAll(PDO::FETCH_ASSOC);
 
-            require '../app/Views/receipt.php';
+            $title = "Receipt - KrafBorneo";
+            ob_start();
+            require __DIR__ . '/../Views/receipt.php';
+            $content = ob_get_clean();
+            require __DIR__ . '/../Views/layout.php';
 
         } catch (Exception $e) {
             error_log($e->getMessage());
