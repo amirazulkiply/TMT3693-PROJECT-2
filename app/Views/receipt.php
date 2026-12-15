@@ -44,7 +44,7 @@
                 <p class="total-line">Total: RM <?= number_format((float)$order['total_rm'], 2) ?></p>
 
                 <div class="no-print">
-                    <button type="button" class="receipt-btn" onclick="window.print(); return false;">
+                    <button type="button" id="print-receipt-btn" class="receipt-btn">
                         Print Receipt
                     </button>
                 </div>
