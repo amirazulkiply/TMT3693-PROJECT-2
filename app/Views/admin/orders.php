@@ -14,6 +14,17 @@
         <p class="admin-alert error"><?= htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?></p>
     <?php endif; ?>
 
+    <?php
+    $allowedTransitions = [
+        'Pending Payment' => ['Confirmed', 'Cancelled', 'Failed'],
+        'Confirmed'       => ['Processing', 'Cancelled'],
+        'Processing'      => ['Completed', 'Cancelled'],
+        'Completed'       => [],
+        'Cancelled'       => [],
+        'Failed'          => [],
+    ];
+    ?>
+
     <table class="admin-table">
         <thead>
             <tr>
@@ -29,25 +40,32 @@
             <tr><td colspan="5" class="text-center">No orders found.</td></tr>
         <?php else: ?>
             <?php foreach ($orders as $order): ?>
+                <?php
+                $current = $order['order_status'];
+                $options = $allowedTransitions[$current] ?? [];
+                ?>
                 <tr>
                     <td><strong><?= htmlspecialchars($order['order_number']) ?></strong></td>
                     <td><?= htmlspecialchars($order['customer_name']) ?></td>
                     <td><?= number_format((float)$order['total_rm'], 2) ?></td>
-                    <td><span class="admin-badge"><?= htmlspecialchars($order['order_status']) ?></span></td>
+                    <td><span class="admin-badge"><?= htmlspecialchars($current) ?></span></td>
                     <td>
-                        <form method="POST" action="/admin/orders/status" class="order-status-form">
-                            <input type="hidden" name="order_id" value="<?= (int)$order['order_id'] ?>">
-                            <select name="new_status" required>
-                                <option value="">Select...</option>
-                                <option value="Confirmed">Confirmed</option>
-                                <option value="Processing">Processing</option>
-                                <option value="Completed">Completed</option>
-                                <option value="Cancelled">Cancelled</option>
-                                <option value="Failed">Failed</option>
-                            </select>
-                            <input type="text" name="reason" placeholder="Audit reason (required)" required>
-                            <button type="submit">Update</button>
-                        </form>
+                        <?php if (empty($options)): ?>
+                            <span class="muted">No further changes allowed</span>
+                        <?php else: ?>
+                            <form method="POST" action="/admin/orders/status" class="order-status-form">
+                                <?= \App\Core\Csrf::field() ?>
+                                <input type="hidden" name="order_id" value="<?= (int)$order['order_id'] ?>">
+                                <select name="new_status" required>
+                                    <option value="">Select...</option>
+                                    <?php foreach ($options as $opt): ?>
+                                        <option value="<?= htmlspecialchars($opt) ?>"><?= htmlspecialchars($opt) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                                <input type="text" name="reason" placeholder="Audit reason (required)" required>
+                                <button type="submit">Update</button>
+                            </form>
+                        <?php endif; ?>
                     </td>
                 </tr>
             <?php endforeach; ?>
