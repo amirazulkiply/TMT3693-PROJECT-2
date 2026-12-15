@@ -117,4 +117,32 @@ class OrderController {
             }
         }
     }
+
+    // Admin Dashboard landing page
+    public function adminDashboard() {
+        if (!isset($_SESSION['role']) || $_SESSION['role'] !== 'admin') {
+            http_response_code(403);
+            die("Unauthorized access.");
+        }
+
+        $stats = [
+            'total_sales'    => $this->pdo->query("SELECT COALESCE(SUM(total_rm), 0) FROM orders WHERE order_status = 'Completed'")->fetchColumn(),
+            'total_orders'   => $this->pdo->query("SELECT COUNT(*) FROM orders")->fetchColumn(),
+            'total_members'  => $this->pdo->query("SELECT COUNT(*) FROM users WHERE role = 'member'")->fetchColumn(),
+            'total_products' => $this->pdo->query("SELECT COUNT(*) FROM products")->fetchColumn(),
+            'low_stock'      => $this->pdo->query("SELECT COUNT(*) FROM products WHERE stock_qty <= 5")->fetchColumn(),
+        ];
+
+        $recentStmt = $this->pdo->prepare("
+            SELECT o.*, u.full_name AS customer_name
+            FROM orders o
+            LEFT JOIN users u ON o.user_id = u.user_id
+            ORDER BY o.created_at DESC
+            LIMIT 5
+        ");
+        $recentStmt->execute();
+        $recentOrders = $recentStmt->fetchAll(PDO::FETCH_ASSOC);
+
+        require '../app/Views/admin/dashboard.php';
+    }
 }

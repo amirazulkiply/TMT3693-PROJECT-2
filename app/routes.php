@@ -29,8 +29,7 @@ $router->post('/profile/password', [ProfileController::class, 'changePassword'])
 
 // Placeholders owned by other members (access control already in place)
 $router->get('/checkout',        [PlaceholderController::class, 'checkout']);
-$router->get('/admin',           [PlaceholderController::class, 'adminHome']);
-$router->get('/admin/products',  [PlaceholderController::class, 'adminProducts']);
+$router->get('/admin', [OrderController::class, 'adminDashboard']);$router->get('/admin/products',  [PlaceholderController::class, 'adminProducts']);
 $router->post('/admin/products', [PlaceholderController::class, 'adminProducts']);
 // Member 7 Routes (Order Management)
 $router->get('/admin/orders', [OrderController::class, 'index']); // Shows the list of orders
