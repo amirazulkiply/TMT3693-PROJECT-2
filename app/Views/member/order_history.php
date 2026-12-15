@@ -36,8 +36,10 @@
                 </div>
 
                 <div class="order-card-foot">
-                    <strong>Total: RM <?= number_format((float)$order['total_rm'], 2) ?></strong><br>
-                    <a href="/member/receipt?order_id=<?= (int)$order['order_id'] ?>" class="admin-link">View Receipt &amp; Email Log</a>
+                    <strong>Total: RM <?= number_format((float)$order['total_rm'], 2) ?></strong>
+                    <a href="/member/receipt?order_id=<?= (int)$order['order_id'] ?>" class="receipt-btn">
+                        View Receipt &amp; Email Log
+                    </a>
                 </div>
             </div>
         <?php endforeach; ?>

@@ -15,6 +15,7 @@ class OrderHistoryController {
         $this->pdo = Database::pdo();
     }
 
+    // Member: View order history + status timeline
     public function index() {
         $user = Auth::user();
         if (!$user) {
@@ -42,6 +43,7 @@ class OrderHistoryController {
         require __DIR__ . '/../Views/layout.php';
     }
 
+    // Member: Secure receipt view (ownership check)
     public function receipt() {
         $user = Auth::user();
         if (!$user) {
@@ -86,13 +88,19 @@ class OrderHistoryController {
             $itemStmt->execute([$orderId]);
             $items = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
 
-            $emailStmt = $this->pdo->prepare("
-                SELECT * FROM email_notifications
-                WHERE order_id = ? AND user_id = ?
-                ORDER BY sent_at DESC
-            ");
-            $emailStmt->execute([$orderId, $order['user_id']]);
-            $notifications = $emailStmt->fetchAll(PDO::FETCH_ASSOC);
+            // Email notification log (safe if table not created yet)
+            $notifications = [];
+            try {
+                $emailStmt = $this->pdo->prepare("
+                    SELECT * FROM email_notifications
+                    WHERE order_id = ? AND user_id = ?
+                    ORDER BY sent_at DESC
+                ");
+                $emailStmt->execute([$orderId, $order['user_id']]);
+                $notifications = $emailStmt->fetchAll(PDO::FETCH_ASSOC);
+            } catch (Exception $ignore) {
+                // Table missing or not migrated yet: continue without email log
+            }
 
             $title = "Receipt - KrafBorneo";
             ob_start();
