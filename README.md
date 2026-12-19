@@ -11,7 +11,7 @@ A mock online store selling authentic Sarawak crafts (Pua Kumbu textiles, ethnic
 | **Member 1** — Muhammad Afiqhaziq (`105145`) | `feat/m1-auth` | Auth, Profile & Security (`AuthController`, `ProfileController`, `AuthMiddleware`, `UserValidator`, `LoginThrottle`, `users` & `login_attempts`) | **100% Complete (38/38 Checks Passed)** |
 | **Member 2 — Anastasia Jyntang (`103315`)** | `feat/m2-catalog` | Catalog, Multi-Filter Search & Pagination (`categories`, `products`, `tags`, `product_tags`) | **100% Complete** |
 | **Member 3** | `feat/m3-cart-ajax` | Interactive Cart & Student-Written `fetch()` AJAX (`carts`, `cart_items`, `cart_ajax.js`) | Planned |
-| **Member 4** | `feat/m4-checkout` | Atomic Checkout (`SELECT ... FOR UPDATE`), Shipping Tiers & 5+2 Server Business Rules (`orders`, `order_items`) | Planned |
+| **Member 4** — Evalinda Miun (`104077`) | `feat/m4-checkout` | Atomic Checkout (`SELECT ... FOR UPDATE`), Shipping Tiers & 5+2 Server Business Rules (`orders`, `order_items`) | In Progress |
 | **Member 5** | `feat/m5-admin-crud` | Admin Product/Category CRUD, Secure Image Upload & `audit_logs` | Planned |
 | **Member 6** — Dayangku Siti Nurfatihah (`103835`)| `feat/m6-analytics` | Live Admin Analytics Dashboard, SQL Aggregates & 3 Chart.js Charts + 2 AJAX Filters | Planned |
 | **Member 7** - Siti Nur Amira Binti Zulkiply (`107599`)| `feat/m7-orders-receipt` | Order State Machine, Printable Receipt, Email Logger, Audit Explorer & HTTPS Deployment | Planned |
