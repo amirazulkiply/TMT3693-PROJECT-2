@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace App\Controllers;
 
+use App\Core\Csrf;
 use App\Core\Database;
 use App\Core\Request;
 use App\Core\Response;
@@ -17,6 +18,8 @@ use Throwable;
 
 final class CheckoutController
 {
+    private const ALLOWED_PAYMENT_METHODS = ['FPX', 'S Pay Global', 'Dummy Card'];
+
     /**
      * GET /checkout — Show checkout summary prefilled with the logged-in user's address.
      */
@@ -24,6 +27,9 @@ final class CheckoutController
     {
         $user = AuthMiddleware::requireLogin();
         $pdo  = Database::pdo();
+
+        // Ensure CSRF token is initialized for the session
+        Csrf::token();
 
         $items = $this->fetchCartItems($pdo, (int) $user['user_id']);
 
@@ -35,9 +41,14 @@ final class CheckoutController
         }
         $subtotalRm = $subtotalCents / 100;
 
+        $old = $_SESSION['checkout_old'] ?? [];
+        unset($_SESSION['checkout_old']);
+        $old = is_array($old) ? $old : [];
+
+        $effectivePostcode = trim((string) ($old['postcode'] ?? ($user['postcode'] ?? '')));
         $shipping = null;
-        if (!empty($user['postcode']) && preg_match('/^\d{5}$/', trim((string) $user['postcode']))) {
-            $shipping = RuleValidator::calculateShipping(trim((string) $user['postcode']), $subtotalRm);
+        if ($effectivePostcode !== '' && preg_match('/^\d{5}$/', $effectivePostcode)) {
+            $shipping = RuleValidator::calculateShipping($effectivePostcode, $subtotalRm);
         }
 
         $flashMessages = Session::pullFlash();
@@ -48,9 +59,6 @@ final class CheckoutController
             }
         }
 
-        $old = $_SESSION['checkout_old'] ?? [];
-        unset($_SESSION['checkout_old']);
-
         View::render('checkout/index', [
             'title'      => 'Checkout | KrafBorneo',
             'user'       => $user,
@@ -58,7 +66,7 @@ final class CheckoutController
             'subtotalRm' => $subtotalRm,
             'shipping'   => $shipping,
             'errors'     => $errors,
-            'old'        => is_array($old) ? $old : [],
+            'old'        => $old,
         ]);
     }
 
@@ -70,21 +78,20 @@ final class CheckoutController
         $user   = AuthMiddleware::requireLogin();
         $userId = (int) $user['user_id'];
 
-        $paymentMethod = Request::str('payment_method');
+        $rawPayment = trim(Request::str('payment_method'));
+        $paymentMethod = in_array($rawPayment, self::ALLOWED_PAYMENT_METHODS, true)
+            ? $rawPayment
+            : ($rawPayment !== '' ? $rawPayment : 'FPX');
+
         $input = [
             'delivery_address' => trim(Request::str('delivery_address')),
             'postcode'         => trim(Request::str('postcode')),
             'city'             => trim(Request::str('city')),
             'state'            => trim(Request::str('state')),
-            'payment_method'   => trim($paymentMethod !== '' ? $paymentMethod : 'FPX'),
+            'payment_method'   => $paymentMethod,
         ];
 
-        $postedToken  = Request::str('csrf_token');
-        $sessionToken = (string) ($_SESSION['csrf_token'] ?? '');
-        if ($sessionToken === '' || $postedToken === '' || !hash_equals($sessionToken, $postedToken)) {
-            $this->fail(['Invalid or missing CSRF token. Please refresh and try again.'], $input, 419);
-        }
-
+        // CSRF is already verified globally in public/index.php via Csrf::verifyRequest()
         $errors = RuleValidator::validateCheckoutInput($input);
         if (!empty($errors)) {
             $this->fail($errors, $input, 422);

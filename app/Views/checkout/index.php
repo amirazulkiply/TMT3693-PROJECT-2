@@ -2,6 +2,8 @@
 
 declare(strict_types=1);
 
+use App\Core\Csrf;
+
 /** @var string $title */
 /** @var array<string, mixed> $user */
 /** @var array<int, array<string, mixed>> $items */
@@ -35,6 +37,10 @@ $paymentMeta = [
         'desc'  => 'Simulated card authorization for grading & transaction testing.',
     ],
 ];
+
+if (!isset($paymentMeta[$paymentValue])) {
+    $paymentValue = 'FPX';
+}
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -42,12 +48,6 @@ $paymentMeta = [
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $e($title ?? 'Checkout | KrafBorneo') ?></title>
-    <style>
-        .payment-cards { display: grid; gap: 0.75rem; margin: 0.5rem 0 1rem; }
-        .payment-card { display: flex; gap: 0.6rem; align-items: flex-start; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.75rem; cursor: pointer; }
-        .payment-card input { margin-top: 0.25rem; }
-        .payment-sim-box { border: 1px dashed #64748b; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; background: #f8fafc; font-size: 0.92rem; }
-    </style>
 </head>
 <body>
     <main class="checkout-page">
@@ -119,9 +119,7 @@ $paymentMeta = [
             <h2>Delivery &amp; Payment</h2>
 
             <form method="POST" action="/checkout" id="checkout-form">
-                <?php if (!empty($_SESSION['csrf_token'])): ?>
-                    <input type="hidden" name="csrf_token" value="<?= $e((string) $_SESSION['csrf_token']) ?>">
-                <?php endif; ?>
+                <?= Csrf::field() ?>
 
                 <div>
                     <label for="delivery_address">Delivery Address</label>
@@ -164,7 +162,7 @@ $paymentMeta = [
                     </div>
 
                     <div class="payment-sim-box" id="payment-sim-status" aria-live="polite">
-                        Simulated Gateway Status: Ready for <strong><?= $e($paymentValue) ?></strong> sandbox confirmation.
+                        Simulated Gateway Status: Ready for <strong id="payment-sim-method"><?= $e($paymentValue) ?></strong> sandbox confirmation.
                     </div>
                 </fieldset>
 
@@ -175,31 +173,6 @@ $paymentMeta = [
         </section>
     </main>
 
-    <script>
-        (function () {
-            const form = document.getElementById('checkout-form');
-            const btn = document.getElementById('checkout-submit');
-            const statusBox = document.getElementById('payment-sim-status');
-            const radios = document.querySelectorAll('input[name="payment_method"]');
-
-            radios.forEach(function (radio) {
-                radio.addEventListener('change', function () {
-                    if (statusBox) {
-                        statusBox.innerHTML = 'Simulated Gateway Status: Ready for <strong>' + radio.value + '</strong> sandbox confirmation.';
-                    }
-                });
-            });
-
-            if (!form || !btn) return;
-            form.addEventListener('submit', function () {
-                btn.disabled = true;
-                if (statusBox) {
-                    const selected = form.querySelector('input[name="payment_method"]:checked');
-                    const method = selected ? selected.value : 'FPX';
-                    statusBox.innerHTML = 'Processing simulated <strong>' + method + '</strong> transaction...';
-                }
-            });
-        })();
-    </script>
+    <script src="/assets/js/checkout.js" defer></script>
 </body>
 </html>
