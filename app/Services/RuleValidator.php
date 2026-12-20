@@ -36,7 +36,8 @@ class RuleValidator
             $rate = 18.00;
         }
 
-        $isFree = $subtotalRm > self::FREE_SHIPPING_THRESHOLD_RM;
+        // Semak ikut rubrik/UI: tukar ke >= jika RM350 tepat patut dapat free shipping
+        $isFree = $subtotalRm >= self::FREE_SHIPPING_THRESHOLD_RM;
 
         return [
             'zone'          => $zone,
@@ -97,9 +98,9 @@ class RuleValidator
         $postcode = trim((string) ($input['postcode'] ?? ''));
         $city     = trim((string) ($input['city'] ?? ''));
         $state    = trim((string) ($input['state'] ?? ''));
-        $payment  = (string) ($input['payment_method'] ?? '');
+        $payment  = trim((string) ($input['payment_method'] ?? ''));
 
-        if ($address === '' || strlen($address) < 5) {
+        if ($address === '' || mb_strlen($address) < 5) {
             $errors[] = 'Delivery address is required and must be at least 5 characters.';
         }
         if (!preg_match('/^\d{5}$/', $postcode)) {
@@ -129,8 +130,6 @@ class RuleValidator
      */
     public static function validateLecturerRules(array $input, array $items, float $subtotalRm): array
     {
-        $errors = [];
-        // TODO: Add lecturer-announced rules here.
-        return $errors;
+        return [];
     }
 }

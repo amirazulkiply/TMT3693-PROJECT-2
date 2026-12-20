@@ -1,262 +1,154 @@
 <?php
+
 declare(strict_types=1);
 
-namespace App\Controllers;
+/** @var string $title */
+/** @var array<string, mixed> $user */
+/** @var array<int, array<string, mixed>> $items */
+/** @var float $subtotalRm */
+/** @var array{zone: string, shipping_rm: float, free_shipping: bool}|null $shipping */
+/** @var array<int, string> $errors */
+/** @var array<string, string> $old */
 
-use App\Core\Database;
-use App\Core\Request;
-use App\Core\Response;
-use App\Core\Session;
-use App\Core\View;
-use App\Middleware\AuthMiddleware;
-use App\Services\RuleValidator;
-use PDO;
-use Throwable;
+$e = static fn(?string $value): string => htmlspecialchars((string) ($value ?? ''), ENT_QUOTES, 'UTF-8');
 
-final class CheckoutController
-{
-    /**
-     * GET /checkout — Show checkout summary prefilled with the logged-in user's address.
-     */
-    public function index(): void
-    {
-        $user = AuthMiddleware::requireLogin();
-        $pdo  = Database::pdo();
+$addressValue  = $old['delivery_address'] ?? ($user['address'] ?? '');
+$postcodeValue = $old['postcode'] ?? ($user['postcode'] ?? '');
+$cityValue     = $old['city'] ?? ($user['city'] ?? '');
+$stateValue    = $old['state'] ?? ($user['state'] ?? '');
+$paymentValue  = $old['payment_method'] ?? 'FPX';
 
-        $items = $this->fetchCartItems($pdo, (int) $user['user_id']);
-        $subtotalRm = 0.0;
-        foreach ($items as $item) {
-            $subtotalRm += ((float) $item['unit_price']) * ((int) $item['quantity']);
-        }
+$shippingRm = $shipping !== null ? (float) $shipping['shipping_rm'] : 0.0;
+$totalRm    = round($subtotalRm + $shippingRm, 2);
+?>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title><?= $e($title ?? 'Checkout | KrafBorneo') ?></title>
+</head>
+<body>
+    <main class="checkout-page">
+        <h1>Checkout</h1>
 
-        $shipping = null;
-        if (!empty($user['postcode']) && preg_match('/^\d{5}$/', (string) $user['postcode'])) {
-            $shipping = RuleValidator::calculateShipping((string) $user['postcode'], $subtotalRm);
-        }
+        <?php if (!empty($errors)): ?>
+            <div class="alert alert-error" role="alert">
+                <ul>
+                    <?php foreach ($errors as $error): ?>
+                        <li><?= $e($error) ?></li>
+                    <?php endforeach; ?>
+                </ul>
+            </div>
+        <?php endif; ?>
 
-        $flashMessages = Session::pullFlash();
-        $errors = [];
-        foreach ($flashMessages as $flash) {
-            if (($flash['type'] ?? '') === 'checkout_error' && !empty($flash['message'])) {
-                $errors[] = (string) $flash['message'];
-            }
-        }
+        <section class="checkout-summary">
+            <h2>Order Summary</h2>
 
-        View::render('checkout/index', [
-            'title'      => 'Checkout | KrafBorneo',
-            'user'       => $user,
-            'items'      => $items,
-            'subtotalRm' => $subtotalRm,
-            'shipping'   => $shipping,
-            'errors'     => $errors,
-            'old'        => $_SESSION['checkout_old'] ?? [],
-        ]);
-        unset($_SESSION['checkout_old']);
-    }
+            <?php if (empty($items)): ?>
+                <p>Your bag is empty. Please add items before checking out.</p>
+            <?php else: ?>
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Item</th>
+                            <th>Qty</th>
+                            <th>Unit Price (RM)</th>
+                            <th>Line Total (RM)</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <?php foreach ($items as $item): ?>
+                            <?php
+                            $qty       = (int) ($item['quantity'] ?? 0);
+                            $unitPrice = (float) ($item['unit_price'] ?? 0.0);
+                            $lineTotal = round($unitPrice * $qty, 2);
+                            ?>
+                            <tr>
+                                <td><?= $e((string) ($item['name'] ?? 'Item')) ?></td>
+                                <td><?= $qty ?></td>
+                                <td><?= number_format($unitPrice, 2) ?></td>
+                                <td><?= number_format($lineTotal, 2) ?></td>
+                            </tr>
+                        <?php endforeach; ?>
+                    </tbody>
+                </table>
 
-    /**
-     * POST /checkout — Atomic checkout with row locking (SELECT ... FOR UPDATE).
-     */
-    public function store(): void
-    {
-        $user   = AuthMiddleware::requireLogin();
-        $userId = (int) $user['user_id'];
+                <div class="totals">
+                    <p>Subtotal: <strong>RM <?= number_format($subtotalRm, 2) ?></strong></p>
 
-        $input = [
-            'delivery_address' => Request::str('delivery_address'),
-            'postcode'         => Request::str('postcode'),
-            'city'             => Request::str('city'),
-            'state'            => Request::str('state'),
-            'payment_method'   => Request::str('payment_method') !== '' ? Request::str('payment_method') : 'FPX',
-        ];
+                    <?php if ($shipping !== null): ?>
+                        <p>
+                            Shipping (<?= $e($shipping['zone']) ?>):
+                            <?php if ($shipping['free_shipping']): ?>
+                                <strong>FREE</strong>
+                            <?php else: ?>
+                                <strong>RM <?= number_format($shippingRm, 2) ?></strong>
+                            <?php endif; ?>
+                        </p>
+                        <p>Estimated Total: <strong>RM <?= number_format($totalRm, 2) ?></strong></p>
+                    <?php else: ?>
+                        <p>Shipping: Calculated after entering a valid 5-digit postcode (Free shipping at RM 350.00+).</p>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
+        </section>
 
-        $errors = RuleValidator::validateCheckoutInput($input);
-        if (!empty($errors)) {
-            $this->fail($errors, $input, 422);
-        }
+        <section class="checkout-form-section">
+            <h2>Delivery &amp; Payment</h2>
 
-        $pdo = Database::pdo();
+            <form method="POST" action="/checkout" id="checkout-form">
+                <?php if (!empty($_SESSION['csrf_token'])): ?>
+                    <input type="hidden" name="csrf_token" value="<?= $e((string) $_SESSION['csrf_token']) ?>">
+                <?php endif; ?>
 
-        try {
-            $pdo->beginTransaction();
+                <div>
+                    <label for="delivery_address">Delivery Address</label>
+                    <textarea id="delivery_address" name="delivery_address" rows="3" required><?= $e((string) $addressValue) ?></textarea>
+                </div>
 
-            // 1. Load user's cart items and lock the referenced product rows
-            $cartItems = $this->fetchCartItemsForUpdate($pdo, $userId);
+                <div>
+                    <label for="postcode">Postcode</label>
+                    <input id="postcode" name="postcode" type="text" maxlength="5" pattern="\d{5}" value="<?= $e((string) $postcodeValue) ?>" required>
+                </div>
 
-            $cartErrors = RuleValidator::validateCartItems($cartItems);
-            if (!empty($cartErrors)) {
-                $pdo->rollBack();
-                $this->fail($cartErrors, $input, 409);
-            }
+                <div>
+                    <label for="city">City</label>
+                    <input id="city" name="city" type="text" value="<?= $e((string) $cityValue) ?>" required>
+                </div>
 
-            // 2. Calculate subtotal using locked DB prices (never trust client prices)
-            $subtotalRm = 0.0;
-            foreach ($cartItems as $item) {
-                $subtotalRm += ((float) $item['unit_price']) * ((int) $item['quantity']);
-            }
+                <div>
+                    <label for="state">State</label>
+                    <input id="state" name="state" type="text" value="<?= $e((string) $stateValue) ?>" required>
+                </div>
 
-            // 3. Apply lecturer-announced rules hook
-            $lecturerErrors = RuleValidator::validateLecturerRules($input, $cartItems, $subtotalRm);
-            if (!empty($lecturerErrors)) {
-                $pdo->rollBack();
-                $this->fail($lecturerErrors, $input, 422);
-            }
+                <div>
+                    <label for="payment_method">Payment Method</label>
+                    <select id="payment_method" name="payment_method" required>
+                        <?php foreach (['FPX', 'S Pay Global', 'Dummy Card'] as $method): ?>
+                            <option value="<?= $e($method) ?>" <?= $paymentValue === $method ? 'selected' : '' ?>>
+                                <?= $e($method) ?>
+                            </option>
+                        <?php endforeach; ?>
+                    </select>
+                </div>
 
-            // 4. Calculate shipping tier & grand total on the server
-            $shipping   = RuleValidator::calculateShipping($input['postcode'], $subtotalRm);
-            $shippingRm = (float) $shipping['shipping_rm'];
-            $totalRm    = round($subtotalRm + $shippingRm, 2);
+                <button type="submit" id="checkout-submit" <?= empty($items) ? 'disabled' : '' ?>>
+                    Place Order
+                </button>
+            </form>
+        </section>
+    </main>
 
-            // 5. Generate unique order number & insert order header
-            $orderNumber = 'KB-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
-
-            $orderStmt = $pdo->prepare(
-                'INSERT INTO orders (
-                    user_id, order_number, order_status, payment_method,
-                    subtotal_rm, shipping_rm, total_rm,
-                    delivery_address, postcode, city, state
-                ) VALUES (
-                    :user_id, :order_number, :order_status, :payment_method,
-                    :subtotal_rm, :shipping_rm, :total_rm,
-                    :delivery_address, :postcode, :city, :state
-                )'
-            );
-            $orderStmt->execute([
-                ':user_id'          => $userId,
-                ':order_number'     => $orderNumber,
-                ':order_status'     => 'Pending Payment',
-                ':payment_method'   => $input['payment_method'],
-                ':subtotal_rm'      => $subtotalRm,
-                ':shipping_rm'      => $shippingRm,
-                ':total_rm'         => $totalRm,
-                ':delivery_address' => trim($input['delivery_address']),
-                ':postcode'         => trim($input['postcode']),
-                ':city'             => trim($input['city']),
-                ':state'            => trim($input['state']),
-            ]);
-
-            $orderId = (int) $pdo->lastInsertId();
-
-            // 6. Insert order_items snapshot and decrement product stock
-            $itemStmt = $pdo->prepare(
-                'INSERT INTO order_items (
-                    order_id, product_id, quantity, unit_price_snapshot, line_total_rm
-                ) VALUES (
-                    :order_id, :product_id, :quantity, :unit_price_snapshot, :line_total_rm
-                )'
-            );
-            $stockStmt = $pdo->prepare(
-                'UPDATE products
-                 SET stock_qty = stock_qty - :qty
-                 WHERE product_id = :product_id AND stock_qty >= :qty_check'
-            );
-
-            foreach ($cartItems as $item) {
-                $qty       = (int) $item['quantity'];
-                $unitPrice = (float) $item['unit_price'];
-                $lineTotal = round($unitPrice * $qty, 2);
-                $productId = (int) $item['product_id'];
-
-                $itemStmt->execute([
-                    ':order_id'            => $orderId,
-                    ':product_id'          => $productId,
-                    ':quantity'            => $qty,
-                    ':unit_price_snapshot' => $unitPrice,
-                    ':line_total_rm'       => $lineTotal,
-                ]);
-
-                $stockStmt->execute([
-                    ':qty'        => $qty,
-                    ':product_id' => $productId,
-                    ':qty_check'  => $qty,
-                ]);
-
-                if ($stockStmt->rowCount() !== 1) {
-                    throw new \RuntimeException('Stock changed concurrently for product #' . $productId);
-                }
-            }
-
-            // 7. Clear user's cart
-            $clearStmt = $pdo->prepare(
-                'DELETE ci FROM cart_items ci
-                 INNER JOIN carts c ON c.cart_id = ci.cart_id
-                 WHERE c.user_id = :user_id'
-            );
-            $clearStmt->execute([':user_id' => $userId]);
-
-            $pdo->commit();
-
-            if (Request::wantsJson()) {
-                Response::json([
-                    'ok'           => true,
-                    'order_id'     => $orderId,
-                    'order_number' => $orderNumber,
-                    'total_rm'     => $totalRm,
-                    'redirect_url' => '/member/receipt?order_id=' . $orderId,
-                ], 201);
-            }
-
-            Session::flash('success', "Order {$orderNumber} placed successfully.");
-            Response::redirect('/member/receipt?order_id=' . $orderId);
-        } catch (Throwable $e) {
-            if ($pdo->inTransaction()) {
-                $pdo->rollBack();
-            }
-            error_log('[CheckoutController] ' . $e->getMessage());
-            $this->fail(['Unable to complete checkout. Please try again.'], $input, 500);
-        }
-    }
-
-    /**
-     * Read-only cart fetch for rendering GET /checkout.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function fetchCartItems(PDO $pdo, int $userId): array
-    {
-        $stmt = $pdo->prepare(
-            'SELECT ci.product_id, ci.quantity, p.product_name AS name, p.price_rm AS unit_price, p.stock_qty
-             FROM carts c
-             INNER JOIN cart_items ci ON ci.cart_id = c.cart_id
-             INNER JOIN products p ON p.product_id = ci.product_id
-             WHERE c.user_id = :user_id'
-        );
-        $stmt->execute([':user_id' => $userId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    /**
-     * Locked cart + product fetch for atomic POST /checkout.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function fetchCartItemsForUpdate(PDO $pdo, int $userId): array
-    {
-        $stmt = $pdo->prepare(
-            'SELECT ci.product_id, ci.quantity, p.product_name AS name, p.price_rm AS unit_price, p.stock_qty
-             FROM carts c
-             INNER JOIN cart_items ci ON ci.cart_id = c.cart_id
-             INNER JOIN products p ON p.product_id = ci.product_id
-             WHERE c.user_id = :user_id
-             FOR UPDATE'
-        );
-        $stmt->execute([':user_id' => $userId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    /**
-     * @param array<int, string> $errors
-     * @param array<string, string> $old
-     */
-    private function fail(array $errors, array $old, int $status): never
-    {
-        if (Request::wantsJson()) {
-            Response::json(['ok' => false, 'errors' => $errors], $status);
-        }
-        foreach ($errors as $error) {
-            Session::flash('checkout_error', $error);
-        }
-        $_SESSION['checkout_old'] = $old;
-        Response::redirect('/checkout');
-    }
-}
+    <script>
+        (function () {
+            const form = document.getElementById('checkout-form');
+            const btn = document.getElementById('checkout-submit');
+            if (!form || !btn) return;
+            form.addEventListener('submit', function () {
+                btn.disabled = true;
+            });
+        })();
+    </script>
+</body>
+</html>

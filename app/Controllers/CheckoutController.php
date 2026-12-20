@@ -1,4 +1,5 @@
 <?php
+
 declare(strict_types=1);
 
 namespace App\Controllers;
@@ -11,6 +12,7 @@ use App\Core\View;
 use App\Middleware\AuthMiddleware;
 use App\Services\RuleValidator;
 use PDO;
+use RuntimeException;
 use Throwable;
 
 final class CheckoutController
@@ -24,14 +26,18 @@ final class CheckoutController
         $pdo  = Database::pdo();
 
         $items = $this->fetchCartItems($pdo, (int) $user['user_id']);
-        $subtotalRm = 0.0;
+
+        $subtotalCents = 0;
         foreach ($items as $item) {
-            $subtotalRm += ((float) $item['unit_price']) * ((int) $item['quantity']);
+            $qty        = (int) $item['quantity'];
+            $unitCents  = (int) round(((float) $item['unit_price']) * 100);
+            $subtotalCents += $unitCents * $qty;
         }
+        $subtotalRm = $subtotalCents / 100;
 
         $shipping = null;
-        if (!empty($user['postcode']) && preg_match('/^\d{5}$/', (string) $user['postcode'])) {
-            $shipping = RuleValidator::calculateShipping((string) $user['postcode'], $subtotalRm);
+        if (!empty($user['postcode']) && preg_match('/^\d{5}$/', trim((string) $user['postcode']))) {
+            $shipping = RuleValidator::calculateShipping(trim((string) $user['postcode']), $subtotalRm);
         }
 
         $flashMessages = Session::pullFlash();
@@ -42,6 +48,9 @@ final class CheckoutController
             }
         }
 
+        $old = $_SESSION['checkout_old'] ?? [];
+        unset($_SESSION['checkout_old']);
+
         View::render('checkout/index', [
             'title'      => 'Checkout | KrafBorneo',
             'user'       => $user,
@@ -49,9 +58,8 @@ final class CheckoutController
             'subtotalRm' => $subtotalRm,
             'shipping'   => $shipping,
             'errors'     => $errors,
-            'old'        => $_SESSION['checkout_old'] ?? [],
+            'old'        => is_array($old) ? $old : [],
         ]);
-        unset($_SESSION['checkout_old']);
     }
 
     /**
@@ -62,12 +70,13 @@ final class CheckoutController
         $user   = AuthMiddleware::requireLogin();
         $userId = (int) $user['user_id'];
 
+        $paymentMethod = Request::str('payment_method');
         $input = [
-            'delivery_address' => Request::str('delivery_address'),
-            'postcode'         => Request::str('postcode'),
-            'city'             => Request::str('city'),
-            'state'            => Request::str('state'),
-            'payment_method'   => Request::str('payment_method') !== '' ? Request::str('payment_method') : 'FPX',
+            'delivery_address' => trim(Request::str('delivery_address')),
+            'postcode'         => trim(Request::str('postcode')),
+            'city'             => trim(Request::str('city')),
+            'state'            => trim(Request::str('state')),
+            'payment_method'   => trim($paymentMethod !== '' ? $paymentMethod : 'FPX'),
         ];
 
         $errors = RuleValidator::validateCheckoutInput($input);
@@ -80,7 +89,7 @@ final class CheckoutController
         try {
             $pdo->beginTransaction();
 
-            // 1. Load user's cart items and lock the referenced product rows
+            // 1. Load user's cart items and lock the referenced product rows in deterministic order
             $cartItems = $this->fetchCartItemsForUpdate($pdo, $userId);
 
             $cartErrors = RuleValidator::validateCartItems($cartItems);
@@ -89,11 +98,14 @@ final class CheckoutController
                 $this->fail($cartErrors, $input, 409);
             }
 
-            // 2. Calculate subtotal using locked DB prices (never trust client prices)
-            $subtotalRm = 0.0;
+            // 2. Calculate subtotal in cents using locked DB prices (never trust client prices)
+            $subtotalCents = 0;
             foreach ($cartItems as $item) {
-                $subtotalRm += ((float) $item['unit_price']) * ((int) $item['quantity']);
+                $qty        = (int) $item['quantity'];
+                $unitCents  = (int) round(((float) $item['unit_price']) * 100);
+                $subtotalCents += $unitCents * $qty;
             }
+            $subtotalRm = $subtotalCents / 100;
 
             // 3. Apply lecturer-announced rules hook
             $lecturerErrors = RuleValidator::validateLecturerRules($input, $cartItems, $subtotalRm);
@@ -103,9 +115,10 @@ final class CheckoutController
             }
 
             // 4. Calculate shipping tier & grand total on the server
-            $shipping   = RuleValidator::calculateShipping($input['postcode'], $subtotalRm);
-            $shippingRm = (float) $shipping['shipping_rm'];
-            $totalRm    = round($subtotalRm + $shippingRm, 2);
+            $shipping      = RuleValidator::calculateShipping($input['postcode'], $subtotalRm);
+            $shippingCents = (int) round(((float) $shipping['shipping_rm']) * 100);
+            $shippingRm    = $shippingCents / 100;
+            $totalRm       = ($subtotalCents + $shippingCents) / 100;
 
             // 5. Generate unique order number & insert order header
             $orderNumber = 'KB-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
@@ -129,10 +142,10 @@ final class CheckoutController
                 ':subtotal_rm'      => $subtotalRm,
                 ':shipping_rm'      => $shippingRm,
                 ':total_rm'         => $totalRm,
-                ':delivery_address' => trim($input['delivery_address']),
-                ':postcode'         => trim($input['postcode']),
-                ':city'             => trim($input['city']),
-                ':state'            => trim($input['state']),
+                ':delivery_address' => $input['delivery_address'],
+                ':postcode'         => $input['postcode'],
+                ':city'             => $input['city'],
+                ':state'            => $input['state'],
             ]);
 
             $orderId = (int) $pdo->lastInsertId();
@@ -152,10 +165,12 @@ final class CheckoutController
             );
 
             foreach ($cartItems as $item) {
-                $qty       = (int) $item['quantity'];
-                $unitPrice = (float) $item['unit_price'];
-                $lineTotal = round($unitPrice * $qty, 2);
-                $productId = (int) $item['product_id'];
+                $qty            = (int) $item['quantity'];
+                $unitCents      = (int) round(((float) $item['unit_price']) * 100);
+                $unitPrice      = $unitCents / 100;
+                $lineTotalCents = $unitCents * $qty;
+                $lineTotal      = $lineTotalCents / 100;
+                $productId      = (int) $item['product_id'];
 
                 $itemStmt->execute([
                     ':order_id'            => $orderId,
@@ -172,7 +187,7 @@ final class CheckoutController
                 ]);
 
                 if ($stockStmt->rowCount() !== 1) {
-                    throw new \RuntimeException('Stock changed concurrently for product #' . $productId);
+                    throw new RuntimeException('Stock changed concurrently for product #' . $productId);
                 }
             }
 
@@ -198,6 +213,12 @@ final class CheckoutController
 
             Session::flash('success', "Order {$orderNumber} placed successfully.");
             Response::redirect('/member/receipt?order_id=' . $orderId);
+        } catch (RuntimeException $e) {
+            if ($pdo->inTransaction()) {
+                $pdo->rollBack();
+            }
+            error_log('[CheckoutController][Conflict] ' . $e->getMessage());
+            $this->fail(['Stock changed concurrently. Please review your bag and try again.'], $input, 409);
         } catch (Throwable $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
@@ -219,7 +240,8 @@ final class CheckoutController
              FROM carts c
              INNER JOIN cart_items ci ON ci.cart_id = c.cart_id
              INNER JOIN products p ON p.product_id = ci.product_id
-             WHERE c.user_id = :user_id'
+             WHERE c.user_id = :user_id
+             ORDER BY p.product_id ASC'
         );
         $stmt->execute([':user_id' => $userId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -238,6 +260,7 @@ final class CheckoutController
              INNER JOIN cart_items ci ON ci.cart_id = c.cart_id
              INNER JOIN products p ON p.product_id = ci.product_id
              WHERE c.user_id = :user_id
+             ORDER BY p.product_id ASC
              FOR UPDATE'
         );
         $stmt->execute([':user_id' => $userId]);
