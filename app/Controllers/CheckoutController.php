@@ -215,7 +215,7 @@ final class CheckoutController
     private function fetchCartItems(PDO $pdo, int $userId): array
     {
         $stmt = $pdo->prepare(
-            'SELECT ci.product_id, ci.quantity, p.name, p.unit_price, p.stock_qty
+            'SELECT ci.product_id, ci.quantity, p.product_name AS name, p.price_rm AS unit_price, p.stock_qty
              FROM carts c
              INNER JOIN cart_items ci ON ci.cart_id = c.cart_id
              INNER JOIN products p ON p.product_id = ci.product_id
@@ -233,7 +233,7 @@ final class CheckoutController
     private function fetchCartItemsForUpdate(PDO $pdo, int $userId): array
     {
         $stmt = $pdo->prepare(
-            'SELECT ci.product_id, ci.quantity, p.name, p.unit_price, p.stock_qty
+            'SELECT ci.product_id, ci.quantity, p.product_name AS name, p.price_rm AS unit_price, p.stock_qty
              FROM carts c
              INNER JOIN cart_items ci ON ci.cart_id = c.cart_id
              INNER JOIN products p ON p.product_id = ci.product_id
