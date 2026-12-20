@@ -24,20 +24,16 @@ class RuleValidator
         $prefix = (int) substr($postcode, 0, 2);
         if ($prefix >= 93 && $prefix <= 98) {
             $zone = 'Sarawak';
-            $rate = 10.00;
-        } elseif ($prefix >= 88 && $prefix <= 91) {
-            $zone = 'Sabah';
-            $rate = 15.00;
-        } elseif ($prefix === 87) {
-            $zone = 'Labuan';
-            $rate = 15.00;
+            $rate = 8.00;
+        } elseif (($prefix >= 88 && $prefix <= 91) || $prefix === 87) {
+            $zone = $prefix === 87 ? 'Labuan' : 'Sabah';
+            $rate = 18.00;
         } else {
             $zone = 'Peninsular Malaysia';
-            $rate = 18.00;
+            $rate = 25.00;
         }
 
-        // Semak ikut rubrik/UI: tukar ke >= jika RM350 tepat patut dapat free shipping
-        $isFree = $subtotalRm >= self::FREE_SHIPPING_THRESHOLD_RM;
+        $isFree = $subtotalRm > self::FREE_SHIPPING_THRESHOLD_RM;
 
         return [
             'zone'          => $zone,

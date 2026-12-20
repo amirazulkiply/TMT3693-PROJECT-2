@@ -29,8 +29,8 @@ final class CheckoutController
 
         $subtotalCents = 0;
         foreach ($items as $item) {
-            $qty        = (int) $item['quantity'];
-            $unitCents  = (int) round(((float) $item['unit_price']) * 100);
+            $qty           = (int) $item['quantity'];
+            $unitCents     = (int) round(((float) $item['unit_price']) * 100);
             $subtotalCents += $unitCents * $qty;
         }
         $subtotalRm = $subtotalCents / 100;
@@ -63,7 +63,7 @@ final class CheckoutController
     }
 
     /**
-     * POST /checkout — Atomic checkout with row locking (SELECT ... FOR UPDATE).
+     * POST /checkout — Atomic checkout with direct product row locking (SELECT ... FOR UPDATE).
      */
     public function store(): void
     {
@@ -79,6 +79,12 @@ final class CheckoutController
             'payment_method'   => trim($paymentMethod !== '' ? $paymentMethod : 'FPX'),
         ];
 
+        $postedToken  = Request::str('csrf_token');
+        $sessionToken = (string) ($_SESSION['csrf_token'] ?? '');
+        if ($sessionToken === '' || $postedToken === '' || !hash_equals($sessionToken, $postedToken)) {
+            $this->fail(['Invalid or missing CSRF token. Please refresh and try again.'], $input, 419);
+        }
+
         $errors = RuleValidator::validateCheckoutInput($input);
         if (!empty($errors)) {
             $this->fail($errors, $input, 422);
@@ -89,8 +95,8 @@ final class CheckoutController
         try {
             $pdo->beginTransaction();
 
-            // 1. Load user's cart items and lock the referenced product rows in deterministic order
-            $cartItems = $this->fetchCartItemsForUpdate($pdo, $userId);
+            // 1. Load cart items (reference quantities & names)
+            $cartItems = $this->fetchCartItems($pdo, $userId);
 
             $cartErrors = RuleValidator::validateCartItems($cartItems);
             if (!empty($cartErrors)) {
@@ -98,29 +104,67 @@ final class CheckoutController
                 $this->fail($cartErrors, $input, 409);
             }
 
-            // 2. Calculate subtotal in cents using locked DB prices (never trust client prices)
-            $subtotalCents = 0;
-            foreach ($cartItems as $item) {
-                $qty        = (int) $item['quantity'];
-                $unitCents  = (int) round(((float) $item['unit_price']) * 100);
-                $subtotalCents += $unitCents * $qty;
+            // 1b. Lock referenced product rows directly in deterministic order
+            $productIds = array_values(array_unique(array_map(
+                static fn(array $row): int => (int) $row['product_id'],
+                $cartItems
+            )));
+            sort($productIds, SORT_NUMERIC);
+
+            $placeholders = implode(',', array_fill(0, count($productIds), '?'));
+            $lockStmt = $pdo->prepare(
+                "SELECT product_id, stock_qty, price_rm, is_available
+                 FROM products
+                 WHERE product_id IN ({$placeholders})
+                 ORDER BY product_id ASC
+                 FOR UPDATE"
+            );
+            $lockStmt->execute($productIds);
+
+            $lockedProducts = [];
+            foreach ($lockStmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
+                $lockedProducts[(int) $row['product_id']] = $row;
             }
+
+            // Re-validate availability, stock, and subtotal using locked DB prices
+            $subtotalCents = 0;
+            foreach ($cartItems as &$item) {
+                $pid = (int) $item['product_id'];
+                $qty = (int) $item['quantity'];
+                $p   = $lockedProducts[$pid] ?? null;
+
+                if ($p === null || (int) $p['is_available'] !== 1) {
+                    $pdo->rollBack();
+                    $this->fail(["{$item['name']} is no longer available."], $input, 409);
+                }
+
+                if ((int) $p['stock_qty'] < $qty) {
+                    $pdo->rollBack();
+                    $this->fail(["Insufficient stock for {$item['name']}."], $input, 409);
+                }
+
+                $item['unit_price'] = (float) $p['price_rm'];
+                $unitCents          = (int) round(((float) $p['price_rm']) * 100);
+                $subtotalCents      += $unitCents * $qty;
+            }
+            unset($item);
+
             $subtotalRm = $subtotalCents / 100;
 
-            // 3. Apply lecturer-announced rules hook
+            // 2. Apply lecturer-announced rules hook
             $lecturerErrors = RuleValidator::validateLecturerRules($input, $cartItems, $subtotalRm);
             if (!empty($lecturerErrors)) {
                 $pdo->rollBack();
                 $this->fail($lecturerErrors, $input, 422);
             }
 
-            // 4. Calculate shipping tier & grand total on the server
+            // 3. Calculate shipping tier & grand total on the server
             $shipping      = RuleValidator::calculateShipping($input['postcode'], $subtotalRm);
             $shippingCents = (int) round(((float) $shipping['shipping_rm']) * 100);
             $shippingRm    = $shippingCents / 100;
             $totalRm       = ($subtotalCents + $shippingCents) / 100;
 
-            // 5. Generate unique order number & insert order header
+            // 4. Generate unique order number & insert order header
             $orderNumber = 'KB-' . date('Ymd') . '-' . strtoupper(bin2hex(random_bytes(3)));
 
             $orderStmt = $pdo->prepare(
@@ -150,7 +194,7 @@ final class CheckoutController
 
             $orderId = (int) $pdo->lastInsertId();
 
-            // 6. Insert order_items snapshot and decrement product stock
+            // 5. Insert order_items snapshot, decrement stock, and auto-hide zero-stock products
             $itemStmt = $pdo->prepare(
                 'INSERT INTO order_items (
                     order_id, product_id, quantity, unit_price_snapshot, line_total_rm
@@ -160,7 +204,8 @@ final class CheckoutController
             );
             $stockStmt = $pdo->prepare(
                 'UPDATE products
-                 SET stock_qty = stock_qty - :qty
+                 SET stock_qty = stock_qty - :qty,
+                     is_available = CASE WHEN (stock_qty - :qty_zero) <= 0 THEN 0 ELSE is_available END
                  WHERE product_id = :product_id AND stock_qty >= :qty_check'
             );
 
@@ -182,6 +227,7 @@ final class CheckoutController
 
                 $stockStmt->execute([
                     ':qty'        => $qty,
+                    ':qty_zero'   => $qty,
                     ':product_id' => $productId,
                     ':qty_check'  => $qty,
                 ]);
@@ -191,7 +237,7 @@ final class CheckoutController
                 }
             }
 
-            // 7. Clear user's cart
+            // 6. Clear user's cart
             $clearStmt = $pdo->prepare(
                 'DELETE ci FROM cart_items ci
                  INNER JOIN carts c ON c.cart_id = ci.cart_id
@@ -242,26 +288,6 @@ final class CheckoutController
              INNER JOIN products p ON p.product_id = ci.product_id
              WHERE c.user_id = :user_id
              ORDER BY p.product_id ASC'
-        );
-        $stmt->execute([':user_id' => $userId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
-    }
-
-    /**
-     * Locked cart + product fetch for atomic POST /checkout.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function fetchCartItemsForUpdate(PDO $pdo, int $userId): array
-    {
-        $stmt = $pdo->prepare(
-            'SELECT ci.product_id, ci.quantity, p.product_name AS name, p.price_rm AS unit_price, p.stock_qty
-             FROM carts c
-             INNER JOIN cart_items ci ON ci.cart_id = c.cart_id
-             INNER JOIN products p ON p.product_id = ci.product_id
-             WHERE c.user_id = :user_id
-             ORDER BY p.product_id ASC
-             FOR UPDATE'
         );
         $stmt->execute([':user_id' => $userId]);
         return $stmt->fetchAll(PDO::FETCH_ASSOC);

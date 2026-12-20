@@ -20,6 +20,21 @@ $paymentValue  = $old['payment_method'] ?? 'FPX';
 
 $shippingRm = $shipping !== null ? (float) $shipping['shipping_rm'] : 0.0;
 $totalRm    = round($subtotalRm + $shippingRm, 2);
+
+$paymentMeta = [
+    'FPX' => [
+        'label' => 'FPX Online Banking (Simulated)',
+        'desc'  => 'Redirects to a simulated Malaysian bank portal for instant verification.',
+    ],
+    'S Pay Global' => [
+        'label' => 'S Pay Global (Sarawak Pay Simulated)',
+        'desc'  => 'Simulated e-wallet checkout for Sarawak craft orders.',
+    ],
+    'Dummy Card' => [
+        'label' => 'Dummy Card (Test Sandbox)',
+        'desc'  => 'Simulated card authorization for grading & transaction testing.',
+    ],
+];
 ?>
 <!DOCTYPE html>
 <html lang="en">
@@ -27,6 +42,12 @@ $totalRm    = round($subtotalRm + $shippingRm, 2);
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= $e($title ?? 'Checkout | KrafBorneo') ?></title>
+    <style>
+        .payment-cards { display: grid; gap: 0.75rem; margin: 0.5rem 0 1rem; }
+        .payment-card { display: flex; gap: 0.6rem; align-items: flex-start; border: 1px solid #cbd5e1; border-radius: 8px; padding: 0.75rem; cursor: pointer; }
+        .payment-card input { margin-top: 0.25rem; }
+        .payment-sim-box { border: 1px dashed #64748b; border-radius: 8px; padding: 0.75rem 1rem; margin-bottom: 1rem; background: #f8fafc; font-size: 0.92rem; }
+    </style>
 </head>
 <body>
     <main class="checkout-page">
@@ -88,7 +109,7 @@ $totalRm    = round($subtotalRm + $shippingRm, 2);
                         </p>
                         <p>Estimated Total: <strong>RM <?= number_format($totalRm, 2) ?></strong></p>
                     <?php else: ?>
-                        <p>Shipping: Calculated after entering a valid 5-digit postcode (Free shipping at RM 350.00+).</p>
+                        <p>Shipping: Calculated after entering a valid 5-digit postcode (Free shipping above RM 350.00).</p>
                     <?php endif; ?>
                 </div>
             <?php endif; ?>
@@ -122,19 +143,33 @@ $totalRm    = round($subtotalRm + $shippingRm, 2);
                     <input id="state" name="state" type="text" value="<?= $e((string) $stateValue) ?>" required>
                 </div>
 
-                <div>
-                    <label for="payment_method">Payment Method</label>
-                    <select id="payment_method" name="payment_method" required>
-                        <?php foreach (['FPX', 'S Pay Global', 'Dummy Card'] as $method): ?>
-                            <option value="<?= $e($method) ?>" <?= $paymentValue === $method ? 'selected' : '' ?>>
-                                <?= $e($method) ?>
-                            </option>
+                <fieldset>
+                    <legend>Dummy Payment Gateway Simulation</legend>
+                    <div class="payment-cards">
+                        <?php foreach ($paymentMeta as $method => $meta): ?>
+                            <label class="payment-card">
+                                <input
+                                    type="radio"
+                                    name="payment_method"
+                                    value="<?= $e($method) ?>"
+                                    <?= $paymentValue === $method ? 'checked' : '' ?>
+                                    required
+                                >
+                                <span>
+                                    <strong><?= $e($meta['label']) ?></strong><br>
+                                    <small><?= $e($meta['desc']) ?></small>
+                                </span>
+                            </label>
                         <?php endforeach; ?>
-                    </select>
-                </div>
+                    </div>
+
+                    <div class="payment-sim-box" id="payment-sim-status" aria-live="polite">
+                        Simulated Gateway Status: Ready for <strong><?= $e($paymentValue) ?></strong> sandbox confirmation.
+                    </div>
+                </fieldset>
 
                 <button type="submit" id="checkout-submit" <?= empty($items) ? 'disabled' : '' ?>>
-                    Place Order
+                    Simulate Payment &amp; Place Order
                 </button>
             </form>
         </section>
@@ -144,9 +179,25 @@ $totalRm    = round($subtotalRm + $shippingRm, 2);
         (function () {
             const form = document.getElementById('checkout-form');
             const btn = document.getElementById('checkout-submit');
+            const statusBox = document.getElementById('payment-sim-status');
+            const radios = document.querySelectorAll('input[name="payment_method"]');
+
+            radios.forEach(function (radio) {
+                radio.addEventListener('change', function () {
+                    if (statusBox) {
+                        statusBox.innerHTML = 'Simulated Gateway Status: Ready for <strong>' + radio.value + '</strong> sandbox confirmation.';
+                    }
+                });
+            });
+
             if (!form || !btn) return;
             form.addEventListener('submit', function () {
                 btn.disabled = true;
+                if (statusBox) {
+                    const selected = form.querySelector('input[name="payment_method"]:checked');
+                    const method = selected ? selected.value : 'FPX';
+                    statusBox.innerHTML = 'Processing simulated <strong>' + method + '</strong> transaction...';
+                }
             });
         })();
     </script>
