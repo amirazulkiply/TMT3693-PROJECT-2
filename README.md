@@ -80,6 +80,7 @@ C:\xampp\php\php.exe tests\run_store_tests.php http://localhost:8000 --disposabl
 
 - Serve the app at the domain root. Use the existing root and public rewrite files for shared hosting, or point the document root at `public/`.
 - Keep the host's existing database credentials. The store uses the 12 tables in `database/schema.sql`. Analytics at `/admin/analytics` reads them directly. No separate SQL views or reimport are required for an existing install with this schema.
+- If checkout on the host says "Unable to complete checkout. Please try again.", the host database was built from the older November schema. Open phpMyAdmin, select the store database, and run `database/05_repair_live_orders.sql` in the SQL tab. It only adds the missing order columns and the `email_notifications` table, and it is safe to run again. The exact error is written to `storage/logs/app.log`.
 - Give PHP write access to `public/assets/uploads/products/` for new product photos. Keep those files when deploying. The catalogue seed inserts sample filenames without overwriting existing uploads.
 - After a push to `main`, check the **Deploy to InfinityFree** run in GitHub Actions. Check the catalogue, bag and checkout on the host before the demo.
 

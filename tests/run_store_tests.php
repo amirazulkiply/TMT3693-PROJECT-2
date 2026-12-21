@@ -174,11 +174,11 @@ $guest->api('/checkout', ['payment_method' => 'invalid'] + $checkout, 422);
 $order = $guest->api('/checkout', $checkout, 201);
 verify($order['total_rm'] == 188, 'Simulated checkout charges the displayed total');
 $guest->api('/checkout', $checkout, 409);
-$receipt = $guest->request($order['redirect_url']);
+$receipt = $guest->request($order['receipt_url']);
 verify(str_contains($receipt, $label) && str_contains($receipt, 'class="bag-count">0<'), 'Receipt and cleared bag');
 verify(str_contains($guest->request('/member/orders'), '6 item(s)'), 'Order history counts units');
 $other->request('/register', 302, ['email' => 'other.' . $login['email']] + $registration);
-$other->request($order['redirect_url'], 403);
+$other->request($order['receipt_url'], 403);
 verify(str_contains($guest->request('/product?id=' . $id), '6 units available'), 'Partial sale preserves availability');
 $guest->api(CART, $add + ['quantity' => 6]);
 $second = $guest->api('/checkout', $checkout, 201);
@@ -192,7 +192,7 @@ verify(str_contains($guest->request('/product?id=' . $id), '6 units available'),
 $change = ['order_id' => $order['order_id'], 'reason' => 'Test order'];
 foreach (['Confirmed', 'Processing', 'Completed'] as $status) {
     $admin->request('/admin/orders/status', 302, $change + ['new_status' => $status]);
-    verify(str_contains($guest->request($order['redirect_url']), 'is now ' . $status), $status . ' receipt notification');
+    verify(str_contains($guest->request($order['receipt_url']), 'is now ' . $status), $status . ' receipt notification');
 }
 $guest->api(CART, $add);
 $third = $guest->api('/checkout', ['postcode' => '50000'] + $checkout, 201);
@@ -203,4 +203,7 @@ $final = $admin->api('/api/analytics?period=all&category_id=1')['dashboard'];
 verify($final['summary']['sales'] - $initial['sales'] == 180 && $final['summary']['orders'] === $initial['orders'] + 1,
     'Analytics includes paid merchandise and excludes shipping and failed payments');
 verify(count($final['charts']) === 3, 'All three report series');
+$guest->api(CART, $add);
+verify($guest->request('/checkout', 302, $checkout) === $base . '/member/orders', 'Simulated payment goes to My Orders');
+verify(str_contains($guest->request('/member/orders'), 'You can track it below.'), 'My Orders confirms the new order');
 echo "$passed store checks passed.\n";

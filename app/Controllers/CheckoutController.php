@@ -246,18 +246,20 @@ final class CheckoutController
             $pdo->commit();
             $_SESSION['cart_count'] = 0;
 
+            // The payment is simulated, so go straight to My Orders where the order can be tracked.
             if (Request::wantsJson()) {
                 Response::json([
                     'ok'           => true,
                     'order_id'     => $orderId,
                     'order_number' => $orderNumber,
                     'total_rm'     => $totalRm,
-                    'redirect_url' => '/member/receipt?order_id=' . $orderId,
+                    'redirect_url' => '/member/orders',
+                    'receipt_url'  => '/member/receipt?order_id=' . $orderId,
                 ], 201);
             }
 
-            Session::flash('success', "Order {$orderNumber} placed successfully.");
-            Response::redirect('/member/receipt?order_id=' . $orderId);
+            Session::flash('success', "Payment simulated. Order {$orderNumber} was placed successfully. You can track it below.");
+            Response::redirect('/member/orders');
         } catch (DomainException $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
