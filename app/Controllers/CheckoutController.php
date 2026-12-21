@@ -209,11 +209,13 @@ final class CheckoutController
                     :order_id, :product_id, :quantity, :unit_price_snapshot, :line_total_rm
                 )'
             );
+
+            // Use positional placeholders to avoid duplicate named-parameter quirks across PDO drivers
             $stockStmt = $pdo->prepare(
                 'UPDATE products
-                 SET stock_qty = stock_qty - :qty,
-                     is_available = CASE WHEN (stock_qty - :qty_zero) <= 0 THEN 0 ELSE is_available END
-                 WHERE product_id = :product_id AND stock_qty >= :qty_check'
+                 SET stock_qty = stock_qty - ?,
+                     is_available = CASE WHEN (stock_qty - ?) <= 0 THEN 0 ELSE is_available END
+                 WHERE product_id = ? AND stock_qty >= ?'
             );
 
             foreach ($cartItems as $item) {
@@ -232,15 +234,13 @@ final class CheckoutController
                     ':line_total_rm'       => $lineTotal,
                 ]);
 
-                $stockStmt->execute([
-                    ':qty'        => $qty,
-                    ':qty_zero'   => $qty,
-                    ':product_id' => $productId,
-                    ':qty_check'  => $qty,
-                ]);
+                $stockStmt->execute([$qty, $qty, $productId, $qty]);
 
-                if ($stockStmt->rowCount() !== 1) {
-                    throw new RuntimeException('Stock changed concurrently for product #' . $productId);
+                if ($stockStmt->rowCount() === 0) {
+                    $lockedStock = $lockedProducts[$productId]['stock_qty'] ?? 'unknown';
+                    throw new RuntimeException(
+                        "Stock update affected 0 rows for product #{$productId} (qty={$qty}, locked_stock={$lockedStock})"
+                    );
                 }
             }
 
