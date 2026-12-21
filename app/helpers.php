@@ -27,8 +27,10 @@ function asset(string $path): string
 function productImage(array $product): string
 {
     $image = ltrim((string) ($product['image_filename'] ?? ''), '/');
-    if (preg_match('~^(?:(assets/img|uploads/products)/)?([a-z0-9_-]+\.(?:webp|jpe?g|png))$~iD', $image, $parts)) {
-        $path = '/' . ($parts[1] ?: 'assets/img') . '/' . $parts[2];
+    if (preg_match('~^(?:(assets/img|(?:assets/)?uploads/products)/)?([a-z0-9_-]+\.(?:webp|jpe?g|png))$~iD', $image, $parts)) {
+        // New management uploads use a kraf-* filename. Keep existing uploads working too.
+        $directory = $parts[1] ?: (str_starts_with($parts[2], 'kraf-') ? 'assets/uploads/products' : 'assets/img');
+        $path = '/' . $directory . '/' . $parts[2];
         if (is_file(BASE_PATH . '/public' . $path)) {
             return asset($path);
         }

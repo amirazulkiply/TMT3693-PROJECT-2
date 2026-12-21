@@ -103,22 +103,29 @@ $initial = $admin->api('/api/analytics?period=all&category_id=1')['dashboard']['
 $admin->api('/api/analytics?period=bad', null, 400);
 $admin->api('/api/analytics?category_id=-1', null, 400);
 verify(true, 'Admin dashboard and analytics filters');
-$product = ['name' => $label, 'category_id' => 1, 'description' => 'A test craft', 'price' => '29.00', 'stock' => 11];
-$admin->request('/admin/products/save', 302, $product + ['image' => new CURLFile(__FILE__, 'image/jpeg', 'invalid.jpg')]);
-verify(str_contains($admin->request('/admin/products'), 'Invalid image format'), 'Invalid image upload is rejected');
+$product = [
+    'product_name' => $label, 'category_id' => 1, 'description' => 'A handmade test craft for the shop.',
+    'price_rm' => '29.00', 'stock_qty' => 11, 'is_available' => 'on',
+];
+$admin->request('/admin/products/save', 302, $product + ['product_image' => new CURLFile(__FILE__, 'image/jpeg', 'invalid.jpg')]);
+verify(str_contains($admin->request('/admin/products'), 'Allowed formats: JPG, PNG, or WebP only.'), 'Invalid image upload is rejected');
 $admin->request('/admin/products/save', 302, $product + [
-    'image' => new CURLFile(dirname(__DIR__) . '/public/assets/img/product-01.webp', 'image/webp'),
+    'product_image' => new CURLFile(dirname(__DIR__) . '/public/assets/img/product-01.webp', 'image/webp'),
 ]);
 $html = $guest->request('/products?q=' . urlencode($label));
 verify(preg_match('~href="/product\?id=(\d+)"~', $html, $match) === 1, 'Created product appears in search');
 $id = (int) $match[1];
-verify(preg_match('~src="((?:/public)?/uploads/products/item_\w+\.webp\?v=\d+)"~', $html, $match) === 1, 'Upload path in catalogue');
+verify(preg_match('~src="((?:/public)?/assets/uploads/products/kraf-\w+\.webp\?v=\d+)"~', $html, $match) === 1, 'Upload path in catalogue');
 $photo = $match[1];
 verify(getimagesizefromstring($guest->request($photo))['mime'] === 'image/webp', 'Uploaded WebP is served');
-$admin->request('/admin/products/save', 302, ['id' => $id, 'price' => '30.00', 'stock' => 12] + $product);
+$edit = ['product_id' => $id, 'price_rm' => '30.00', 'stock_qty' => 12] + $product;
+$admin->request('/admin/products/save', 302, $edit);
+verify(str_contains($admin->request('/admin/products'), 'audit reason is required'), 'Price and stock edits need a reason');
+$admin->request('/admin/products/save', 302, $edit + ['audit_reason' => 'Test stock adjustment']);
+verify(str_contains($admin->request('/admin/audit-logs?action=PRICE_CHANGE'), 'Test stock adjustment'), 'Audit reason saved');
 $detail = $guest->request('/product?id=' . $id);
 verify(str_contains($detail, $photo) && str_contains($detail, 'RM 30.00'), 'Edit retains the previous image');
-foreach (['CREATE_PRODUCT', 'STOCK_CHANGE', 'PRICE_CHANGE'] as $type) {
+foreach (['PRODUCT_CREATE', 'STOCK_CHANGE', 'PRICE_CHANGE'] as $type) {
     verify(str_contains($admin->request('/admin/audit-logs?action=' . $type), ">$type</span>"), 'Audit ' . $type);
 }
 

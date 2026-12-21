@@ -80,7 +80,7 @@ C:\xampp\php\php.exe tests\run_store_tests.php http://localhost:8000 --disposabl
 
 - Serve the app at the domain root. Use the existing root and public rewrite files for shared hosting, or point the document root at `public/`.
 - Keep the host's existing database credentials. The store uses the 12 tables in `database/schema.sql`. Analytics at `/admin/analytics` reads them directly. No separate SQL views or reimport are required for an existing install with this schema.
-- Give PHP write access to `public/uploads/products/` for new product photos. Keep those files when deploying. The catalogue seed inserts sample filenames without overwriting existing uploads.
+- Give PHP write access to `public/assets/uploads/products/` for new product photos. Keep those files when deploying. The catalogue seed inserts sample filenames without overwriting existing uploads.
 - After a push to `main`, check the **Deploy to InfinityFree** run in GitHub Actions. Check the catalogue, bag and checkout on the host before the demo.
 
 ### Plugging In Members 2–7

@@ -7,6 +7,7 @@ config.ini
 # Protect uploaded images from being tracked in Git (only track sample images)
 uploads/*
 /public/uploads/products/
+/public/assets/uploads/products/
 !uploads/.gitkeep
 
 # Composer dependencies

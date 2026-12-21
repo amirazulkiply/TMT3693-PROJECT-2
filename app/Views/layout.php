@@ -13,6 +13,10 @@ $path = Request::path();
   <meta name="csrf-token" content="<?= e(Csrf::token()) ?>">
   <meta name="theme-color" content="#1c3f34">
   <title><?= e($title) ?></title>
+  <?php if ($path === '/admin/products'): ?>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
+    <link rel="stylesheet" href="<?= asset('/assets/css/admin-products.css') ?>">
+  <?php endif; ?>
   <link rel="stylesheet" href="<?= asset('/assets/fonts/fonts.css') ?>">
   <link rel="stylesheet" href="<?= asset('/assets/css/style.css') ?>">
   <link rel="stylesheet" href="<?= asset('/assets/css/catalog.css') ?>">

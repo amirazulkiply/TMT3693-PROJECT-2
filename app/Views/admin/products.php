@@ -5,8 +5,8 @@
             <small class="text-muted">Add, update price/stock, and upload Sarawak craft images</small>
         </div>
         <div class="d-flex gap-2">
-            <a href="/admin/audit" class="btn btn-outline-dark btn-sm">View Audit Trail</a>
-            <button type="button" class="btn btn-dark btn-sm" onclick="openAddModal()">+ Add Product</button>
+            <a href="/admin/audit-logs" class="btn btn-outline-dark btn-sm">View Audit Trail</a>
+            <button type="button" class="btn btn-dark btn-sm" data-bs-toggle="modal" data-bs-target="#productModal">+ Add Product</button>
         </div>
     </div>
 
@@ -42,12 +42,10 @@
                     <tr>
                         <td>
                             <div class="d-flex align-items-center gap-3">
-                                <img src="/assets/uploads/products/<?= htmlspecialchars($p['image_filename'] ?? '') ?>"
-                                     style="width:52px;height:52px;object-fit:cover;border-radius:8px;border:1px solid #e5e7eb;"
-                                     onerror="this.src='https://placehold.co/80x80?text=Craft'">
+                                <img src="<?= productImage($p) ?>" class="product-thumb" alt="<?= e($p['product_name']) ?>">
                                 <div>
                                     <div class="fw-semibold"><?= htmlspecialchars($p['product_name']) ?></div>
-                                    <small class="text-muted d-inline-block text-truncate" style="max-width:240px;">
+                                    <small class="text-muted d-inline-block text-truncate product-summary">
                                         <?= htmlspecialchars($p['description']) ?>
                                     </small>
                                 </div>
@@ -69,7 +67,8 @@
                         </td>
                         <td class="text-end">
                             <button type="button" class="btn btn-sm btn-outline-dark"
-                                    onclick='openEditModal(<?= json_encode($p, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                                    data-bs-toggle="modal" data-bs-target="#productModal"
+                                    data-product="<?= e(json_encode($p, JSON_THROW_ON_ERROR)) ?>">
                                 Edit
                             </button>
                         </td>
@@ -90,9 +89,7 @@
                 <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
             </div>
             <div class="modal-body row g-3">
-                <?php if (class_exists('\App\Core\Csrf') && method_exists('\App\Core\Csrf', 'token')): ?>
-                    <input type="hidden" name="csrf_token" value="<?= htmlspecialchars(\App\Core\Csrf::token()) ?>">
-                <?php endif; ?>
+                <?= \App\Core\Csrf::field() ?>
                 <input type="hidden" name="product_id" id="product_id">
 
                 <div class="col-md-7">
@@ -131,17 +128,16 @@
 
                 <div class="col-12">
                     <label class="form-label">Product Image (JPG/PNG/WebP, max. 2 MB)</label>
-                    <div class="border border-2 rounded-3 p-3 text-center bg-light" style="border-style:dashed !important;cursor:pointer;"
-                         onclick="document.getElementById('product_image').click()">
-                        <span class="text-muted small">Click to choose an image</span>
-                        <input type="file" id="product_image" name="product_image" accept="image/jpeg,image/png,image/webp" class="d-none" onchange="previewFile(this)">
+                    <div class="image-upload border border-2 rounded-3 p-3 text-center bg-light">
+                        <label for="product_image" class="text-muted small stretched-link">Click to choose an image</label>
+                        <input type="file" id="product_image" name="product_image" accept="image/jpeg,image/png,image/webp" class="visually-hidden">
                         <div>
-                            <img id="previewImg" alt="Preview" style="max-height:140px;border-radius:8px;display:none;margin:10px auto 0;">
+                            <img id="previewImg" alt="Preview" hidden>
                         </div>
                     </div>
                 </div>
 
-                <div class="col-12" id="reasonBox" style="display:none;">
+                <div class="col-12" id="reasonBox" hidden>
                     <label class="form-label text-danger fw-semibold">Reason for Change (Required when changing price/stock)</label>
                     <input type="text" class="form-control" name="audit_reason" id="audit_reason" placeholder="e.g., Gawai promotion / Restock from Kapit artisan">
                 </div>
@@ -154,58 +150,5 @@
     </div>
 </div>
 
-<script>
-let productModal;
-document.addEventListener('DOMContentLoaded', () => {
-    productModal = new bootstrap.Modal(document.getElementById('productModal'));
-});
-
-function openAddModal() {
-    document.getElementById('modalTitle').textContent = 'Add New Product';
-    document.getElementById('product_id').value = '';
-    document.getElementById('product_name').value = '';
-    document.getElementById('category_id').value = '';
-    document.getElementById('price_rm').value = '';
-    document.getElementById('stock_qty').value = '';
-    document.getElementById('description').value = '';
-    document.getElementById('is_available').checked = true;
-    document.getElementById('audit_reason').value = '';
-    document.getElementById('reasonBox').style.display = 'none';
-    document.getElementById('previewImg').style.display = 'none';
-    productModal.show();
-}
-
-function openEditModal(p) {
-    document.getElementById('modalTitle').textContent = 'Edit Product: ' + p.product_name;
-    document.getElementById('product_id').value = p.product_id;
-    document.getElementById('product_name').value = p.product_name;
-    document.getElementById('category_id').value = p.category_id;
-    document.getElementById('price_rm').value = p.price_rm;
-    document.getElementById('stock_qty').value = p.stock_qty;
-    document.getElementById('description').value = p.description;
-    document.getElementById('is_available').checked = p.is_available == 1;
-    document.getElementById('audit_reason').value = '';
-    document.getElementById('reasonBox').style.display = 'block';
-    const prev = document.getElementById('previewImg');
-    prev.src = '/assets/uploads/products/' + p.image_filename;
-    prev.style.display = 'block';
-    productModal.show();
-}
-
-function previewFile(input) {
-    const file = input.files[0];
-    if (!file) return;
-    if (file.size > 2 * 1024 * 1024) {
-        alert('Image size must not exceed 2 MB.');
-        input.value = '';
-        return;
-    }
-    const reader = new FileReader();
-    reader.onload = e => {
-        const prev = document.getElementById('previewImg');
-        prev.src = e.target.result;
-        prev.style.display = 'block';
-    };
-    reader.readAsDataURL(file);
-}
-</script>
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js" defer></script>
+<script src="<?= asset('/assets/js/admin-products.js') ?>" defer></script>

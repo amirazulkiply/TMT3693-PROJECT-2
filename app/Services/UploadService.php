@@ -28,9 +28,10 @@ class UploadService {
         }
 
         // Check actual MIME type of the file (prevents .php files disguised as images)
-        $finfo = new \finfo(FILEINFO_MIME_TYPE);
-        $mime = $finfo->file($file['tmp_name']);
-        if (!isset($this->allowedMimes[$mime])) {
+        $info = @getimagesize($file['tmp_name']);
+        $mime = $info['mime'] ?? '';
+        if (!isset($this->allowedMimes[$mime])
+            || (class_exists(\finfo::class) && (new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']) !== $mime)) {
             return ['ok' => false, 'error' => 'Allowed formats: JPG, PNG, or WebP only.'];
         }
 

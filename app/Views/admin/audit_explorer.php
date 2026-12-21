@@ -11,6 +11,7 @@
         <label for="action"><strong>Filter by Action:</strong></label>
         <select name="action" id="action">
             <option value="">All Actions</option>
+            <option value="PRODUCT_CREATE" <?= $filterAction === 'PRODUCT_CREATE' ? 'selected' : '' ?>>New Products</option>
             <option value="CREATE_PRODUCT" <?= $filterAction === 'CREATE_PRODUCT' ? 'selected' : '' ?>>Product Creation</option>
             <option value="UPDATE_PRODUCT" <?= $filterAction === 'UPDATE_PRODUCT' ? 'selected' : '' ?>>Product Edits</option>
             <option value="PRICE_CHANGE" <?= $filterAction === 'PRICE_CHANGE' ? 'selected' : '' ?>>Price Changes</option>
