@@ -7,8 +7,8 @@
         <a href="/admin" class="admin-link">&larr; Back to Dashboard</a>
     </div>
 
-    <?php if (!empty($_SESSION['flash'])): ?>
-        <p class="admin-alert success"><?= htmlspecialchars($_SESSION['flash']); unset($_SESSION['flash']); ?></p>
+    <?php if (!empty($_SESSION['order_success'])): ?>
+        <p class="admin-alert success"><?= htmlspecialchars($_SESSION['order_success']); unset($_SESSION['order_success']); ?></p>
     <?php endif; ?>
     <?php if (!empty($_SESSION['error'])): ?>
         <p class="admin-alert error"><?= htmlspecialchars($_SESSION['error']); unset($_SESSION['error']); ?></p>

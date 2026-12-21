@@ -82,7 +82,7 @@
           <?php foreach ($products as $p): ?>
             <article class="craft-card">
               <a href="/product?id=<?= e($p['product_id']) ?>">
-                <img src="/assets/img/<?= e($p['image_filename']) ?>" alt="<?= e($p['product_name']) ?>">
+                <img src="<?= productImage($p) ?>" alt="<?= e($p['product_name']) ?>">
               </a>
               <div class="craft-card-body">
                 <span class="craft-cat"><?= e($p['category_name']) ?></span>
@@ -93,12 +93,15 @@
                   <?= (int)$p['stock_qty'] > 0 ? 'In stock (' . e($p['stock_qty']) . ' available)' : 'Out of stock' ?>
                 </p>
                 <p class="craft-price">RM <?= number_format((float)$p['price_rm'], 2) ?></p>
-                <div class="craft-actions">
+                <form class="craft-actions add-to-cart-form" action="/api/cart/update" method="post">
                   <a href="/product?id=<?= e($p['product_id']) ?>" class="btn btn-secondary">Details</a>
                   <?php if ((int)$p['stock_qty'] > 0): ?>
-                    <button type="button" class="btn btn-add-cart" data-product-id="<?= e($p['product_id']) ?>">+ Bag</button>
+                    <?= \App\Core\Csrf::field() ?>
+                    <input type="hidden" name="action" value="add">
+                    <input type="hidden" name="product_id" value="<?= e($p['product_id']) ?>">
+                    <button type="submit" class="btn btn-add-cart" data-product-id="<?= e($p['product_id']) ?>">+ Bag</button>
                   <?php endif; ?>
-                </div>
+                </form>
               </div>
             </article>
           <?php endforeach; ?>

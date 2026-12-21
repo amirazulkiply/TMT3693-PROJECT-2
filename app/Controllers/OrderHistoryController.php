@@ -6,6 +6,7 @@ namespace App\Controllers;
 use PDO;
 use Exception;
 use App\Core\Database;
+use App\Core\View;
 use App\Middleware\AuthMiddleware;
 
 class OrderHistoryController {
@@ -22,21 +23,17 @@ class OrderHistoryController {
         $userId = (int)$user['user_id'];
 
         $stmt = $this->pdo->prepare("
-            SELECT o.*, COUNT(oi.order_item_id) AS item_count
+            SELECT o.*, (SELECT COALESCE(SUM(oi.quantity), 0) FROM order_items oi
+                         WHERE oi.order_id = o.order_id) AS item_count
             FROM orders o
-            LEFT JOIN order_items oi ON o.order_id = oi.order_id
             WHERE o.user_id = ?
-            GROUP BY o.order_id
             ORDER BY o.created_at DESC
         ");
         $stmt->execute([$userId]);
         $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $title = "My Orders - KrafBorneo";
-        ob_start();
-        require __DIR__ . '/../Views/member/order_history.php';
-        $content = ob_get_clean();
-        require __DIR__ . '/../Views/layout.php';
+        View::render('member/order_history', compact('title', 'orders'));
     }
 
     // Member: Secure receipt view (ownership check)
@@ -95,10 +92,7 @@ class OrderHistoryController {
             }
 
             $title = "Receipt - KrafBorneo";
-            ob_start();
-            require __DIR__ . '/../Views/receipt.php';
-            $content = ob_get_clean();
-            require __DIR__ . '/../Views/layout.php';
+            View::render('receipt', compact('title', 'order', 'items', 'notifications'));
 
         } catch (Exception $e) {
             error_log($e->getMessage());

@@ -1,156 +1,69 @@
 <?php
-
 declare(strict_types=1);
 
 namespace App\Controllers;
 
 use App\Core\Database;
-use App\Services\Auth;
+use App\Core\Request;
+use App\Core\Response;
+use App\Middleware\AuthMiddleware;
+use App\Models\Product;
 use App\Services\UploadService;
-use PDO;
+use DomainException;
 use Throwable;
 
-class AdminItemController
+final class AdminItemController
 {
-    private PDO $db;
-    private UploadService $uploadService;
-
-    public function __construct()
-    {
-        $this->db = Database::getConnection();
-        $this->uploadService = new UploadService();
-    }
-
-    /**
-     * Display the Admin Product Management page.
-     */
     public function index(): void
     {
-        $stmt = $this->db->query(
-            'SELECT p.*, c.name AS category_name
-             FROM products p
-             LEFT JOIN categories c ON p.category_id = c.id
-             ORDER BY p.created_at DESC'
-        );
-        $products = $stmt->fetchAll(PDO::FETCH_ASSOC);
-
-        $catStmt = $this->db->query('SELECT id, name FROM categories ORDER BY name ASC');
-        $categories = $catStmt->fetchAll(PDO::FETCH_ASSOC);
-
+        AuthMiddleware::requireRole('admin');
+        $model = new Product(Database::pdo());
+        $products = $model->listing();
+        $categories = $model->categories();
         $flashSuccess = $_SESSION['flash_success'] ?? null;
         $flashError = $_SESSION['flash_error'] ?? null;
         unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 
-        require dirname(__DIR__) . '/Views/admin/products.php';
+        require BASE_PATH . '/app/Views/admin/products.php';
     }
 
-    /**
-     * Handle create or update product requests.
-     */
     public function save(): void
     {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            header('Location: /admin/products');
-            exit;
+        $admin = AuthMiddleware::requireRole('admin');
+        $id = ($_POST['id'] ?? '') === '' ? null : filter_var(Request::str('id'), FILTER_VALIDATE_INT);
+        $category = filter_var(Request::str('category_id'), FILTER_VALIDATE_INT);
+        $name = trim(Request::str('name'));
+        $description = trim(Request::str('description'));
+        $price = trim(Request::str('price'));
+        $stock = filter_var(Request::str('stock'), FILTER_VALIDATE_INT);
+
+        // Check database limits before saving a file or changing any rows.
+        if (($id !== null && $id < 1) || $category < 1 || $name === '' || mb_strlen($name) > 100
+            || strlen($description) > 65535 || !preg_match('/^\d{1,8}(?:\.\d{1,2})?$/D', $price)
+            || (float) $price <= 0 || $stock === false || $stock < 0 || $stock > 2147483647) {
+            $_SESSION['flash_error'] = 'Check the product name, category, price and stock quantity.';
+            Response::redirect('/admin/products');
         }
 
-        $id          = isset($_POST['id']) && $_POST['id'] !== '' ? (int) $_POST['id'] : null;
-        $name        = trim($_POST['name'] ?? '');
-        $description = trim($_POST['description'] ?? '');
-        $price       = (float) ($_POST['price'] ?? 0);
-        $stock       = (int) ($_POST['stock'] ?? 0);
-        $categoryId  = isset($_POST['category_id']) && $_POST['category_id'] !== '' ? (int) $_POST['category_id'] : null;
-
-        if ($name === '' || $price <= 0 || $stock < 0) {
-            $_SESSION['flash_error'] = 'Please provide a valid product name, positive price, and non-negative stock quantity.';
-            header('Location: /admin/products');
-            exit;
-        }
-
+        $image = null;
         try {
-            $imagePath = null;
             if (isset($_FILES['image']) && $_FILES['image']['error'] !== UPLOAD_ERR_NO_FILE) {
-                $imagePath = $this->uploadService->uploadProductImage($_FILES['image']);
+                $image = (new UploadService())->uploadProductImage($_FILES['image']);
             }
-
-            if ($id === null) {
-                $stmt = $this->db->prepare(
-                    'INSERT INTO products (category_id, name, description, price, stock, image_path, created_at)
-                     VALUES (:category_id, :name, :description, :price, :stock, :image_path, NOW())'
-                );
-                $stmt->execute([
-                    ':category_id' => $categoryId,
-                    ':name'        => $name,
-                    ':description' => $description,
-                    ':price'       => $price,
-                    ':stock'       => $stock,
-                    ':image_path'  => $imagePath,
-                ]);
-                $newId = (int) $this->db->lastInsertId();
-                $this->logAudit('CREATE_PRODUCT', "Created product #$newId ($name)");
-                $_SESSION['flash_success'] = 'Product added successfully.';
-            } else {
-                if ($imagePath !== null) {
-                    $stmt = $this->db->prepare(
-                        'UPDATE products
-                         SET category_id = :category_id, name = :name, description = :description,
-                             price = :price, stock = :stock, image_path = :image_path
-                         WHERE id = :id'
-                    );
-                    $stmt->execute([
-                        ':category_id' => $categoryId,
-                        ':name'        => $name,
-                        ':description' => $description,
-                        ':price'       => $price,
-                        ':stock'       => $stock,
-                        ':image_path'  => $imagePath,
-                        ':id'          => $id,
-                    ]);
-                } else {
-                    $stmt = $this->db->prepare(
-                        'UPDATE products
-                         SET category_id = :category_id, name = :name, description = :description,
-                             price = :price, stock = :stock
-                         WHERE id = :id'
-                    );
-                    $stmt->execute([
-                        ':category_id' => $categoryId,
-                        ':name'        => $name,
-                        ':description' => $description,
-                        ':price'       => $price,
-                        ':stock'       => $stock,
-                        ':id'          => $id,
-                    ]);
-                }
-                $this->logAudit('UPDATE_PRODUCT', "Updated product #$id ($name)");
-                $_SESSION['flash_success'] = 'Product updated successfully.';
+            $values = compact('category', 'name', 'description', 'price', 'stock', 'image');
+            $values['available'] = (int) ($stock > 0);
+            (new Product(Database::pdo()))->save($id, $values, (int) $admin['user_id']);
+            $_SESSION['flash_success'] = $id === null ? 'Product added successfully.' : 'Product updated successfully.';
+        } catch (Throwable $error) {
+            // Only discard a new file from this request, never the previous product photo.
+            if ($image !== null) {
+                @unlink(BASE_PATH . '/public' . $image);
             }
-        } catch (Throwable $e) {
-            $_SESSION['flash_error'] = 'Failed to save product: ' . $e->getMessage();
+            error_log('[Product save] ' . $error->getMessage());
+            $_SESSION['flash_error'] = $error instanceof DomainException
+                ? $error->getMessage()
+                : 'Unable to save this product. Check the category and make sure the name is unique in it.';
         }
-
-        header('Location: /admin/products');
-        exit;
-    }
-
-    /**
-     * Record an admin action in the audit_logs table.
-     */
-    private function logAudit(string $action, string $details): void
-    {
-        try {
-            $userId = Auth::id() ?? null;
-            $stmt = $this->db->prepare(
-                'INSERT INTO audit_logs (user_id, action, details, created_at)
-                 VALUES (:user_id, :action, :details, NOW())'
-            );
-            $stmt->execute([
-                ':user_id' => $userId,
-                ':action'  => $action,
-                ':details' => $details,
-            ]);
-        } catch (Throwable $ignored) {
-            // Do not block the main operation if audit logging fails
-        }
+        Response::redirect('/admin/products');
     }
 }

@@ -1,4 +1,8 @@
 <?php
+declare(strict_types=1);
+
+use App\Core\Csrf;
+
 $pageTitle = 'Manage Products | KrafBorneo Admin';
 ?>
 <!DOCTYPE html>
@@ -8,16 +12,18 @@ $pageTitle = 'Manage Products | KrafBorneo Admin';
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title><?= htmlspecialchars($pageTitle) ?></title>
     <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="<?= asset('/assets/css/admin-products.css') ?>">
 </head>
 <body class="bg-light">
 
 <div class="container py-4">
+    <a href="/admin">&larr; Back to Dashboard</a>
     <div class="d-flex justify-content-between align-items-center mb-4">
         <div>
             <h2 class="mb-0">Product Management</h2>
             <small class="text-muted">Add, edit, and manage KrafBorneo catalog items</small>
         </div>
-        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#productModal" onclick="resetProductForm()">
+        <button class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#productModal">
             + Add New Product
         </button>
     </div>
@@ -58,30 +64,29 @@ $pageTitle = 'Manage Products | KrafBorneo Admin';
                     <?php else: ?>
                         <?php foreach ($products as $product): ?>
                             <tr>
-                                <td>#<?= (int) $product['id'] ?></td>
+                                <td>#<?= (int) $product['product_id'] ?></td>
                                 <td>
-                                    <?php if (!empty($product['image_path'])): ?>
-                                        <img src="<?= htmlspecialchars($product['image_path']) ?>"
-                                             alt="<?= htmlspecialchars($product['name']) ?>"
-                                             style="width: 50px; height: 50px; object-fit: cover;"
-                                             class="rounded border">
+                                    <?php if (!empty($product['image_filename'])): ?>
+                                        <img src="<?= productImage($product) ?>"
+                                             alt="<?= htmlspecialchars($product['product_name']) ?>"
+                                             class="rounded border product-thumb">
                                     <?php else: ?>
                                         <span class="badge bg-secondary">No Image</span>
                                     <?php endif; ?>
                                 </td>
                                 <td>
-                                    <strong><?= htmlspecialchars($product['name']) ?></strong>
+                                    <strong><?= htmlspecialchars($product['product_name']) ?></strong>
                                     <?php if (!empty($product['description'])): ?>
-                                        <div class="small text-muted text-truncate" style="max-width: 240px;">
+                                        <div class="small text-muted text-truncate product-summary">
                                             <?= htmlspecialchars($product['description']) ?>
                                         </div>
                                     <?php endif; ?>
                                 </td>
                                 <td><?= htmlspecialchars($product['category_name'] ?? 'Uncategorized') ?></td>
-                                <td><?= number_format((float) $product['price'], 2) ?></td>
+                                <td><?= number_format((float) $product['price_rm'], 2) ?></td>
                                 <td>
-                                    <span class="badge <?= (int) $product['stock'] > 0 ? 'bg-success' : 'bg-danger' ?>">
-                                        <?= (int) $product['stock'] ?>
+                                    <span class="badge <?= (int) $product['stock_qty'] > 0 ? 'bg-success' : 'bg-danger' ?>">
+                                        <?= (int) $product['stock_qty'] ?>
                                     </span>
                                 </td>
                                 <td class="text-end">
@@ -89,7 +94,7 @@ $pageTitle = 'Manage Products | KrafBorneo Admin';
                                             class="btn btn-sm btn-outline-primary"
                                             data-bs-toggle="modal"
                                             data-bs-target="#productModal"
-                                            onclick='editProduct(<?= json_encode($product, JSON_HEX_APOS | JSON_HEX_QUOT) ?>)'>
+                                            data-product="<?= e(json_encode($product, JSON_THROW_ON_ERROR)) ?>">
                                         Edit
                                     </button>
                                 </td>
@@ -106,6 +111,7 @@ $pageTitle = 'Manage Products | KrafBorneo Admin';
 <div class="modal fade" id="productModal" tabindex="-1" aria-labelledby="productModalLabel" aria-hidden="true">
     <div class="modal-dialog modal-lg">
         <form action="/admin/products/save" method="POST" enctype="multipart/form-data" class="modal-content">
+            <?= Csrf::field() ?>
             <div class="modal-header">
                 <h5 class="modal-title" id="productModalLabel">Add New Product</h5>
                 <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
@@ -116,15 +122,15 @@ $pageTitle = 'Manage Products | KrafBorneo Admin';
                 <div class="row g-3">
                     <div class="col-md-8">
                         <label for="product_name" class="form-label">Product Name</label>
-                        <input type="text" class="form-control" id="product_name" name="name" required>
+                        <input type="text" class="form-control" id="product_name" name="name" maxlength="100" required>
                     </div>
                     <div class="col-md-4">
                         <label for="product_category" class="form-label">Category</label>
-                        <select class="form-select" id="product_category" name="category_id">
+                        <select class="form-select" id="product_category" name="category_id" required>
                             <option value="">-- Select Category --</option>
                             <?php foreach ($categories as $cat): ?>
-                                <option value="<?= (int) $cat['id'] ?>">
-                                    <?= htmlspecialchars($cat['name']) ?>
+                                <option value="<?= (int) $cat['category_id'] ?>">
+                                    <?= htmlspecialchars($cat['category_name']) ?>
                                 </option>
                             <?php endforeach; ?>
                         </select>
@@ -159,28 +165,6 @@ $pageTitle = 'Manage Products | KrafBorneo Admin';
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
-<script>
-function resetProductForm() {
-    document.getElementById('productModalLabel').textContent = 'Add New Product';
-    document.getElementById('product_id').value = '';
-    document.getElementById('product_name').value = '';
-    document.getElementById('product_category').value = '';
-    document.getElementById('product_description').value = '';
-    document.getElementById('product_price').value = '';
-    document.getElementById('product_stock').value = '';
-    document.getElementById('product_image').value = '';
-}
-
-function editProduct(product) {
-    document.getElementById('productModalLabel').textContent = 'Edit Product #' + product.id;
-    document.getElementById('product_id').value = product.id;
-    document.getElementById('product_name').value = product.name ?? '';
-    document.getElementById('product_category').value = product.category_id ?? '';
-    document.getElementById('product_description').value = product.description ?? '';
-    document.getElementById('product_price').value = product.price ?? '';
-    document.getElementById('product_stock').value = product.stock ?? 0;
-    document.getElementById('product_image').value = '';
-}
-</script>
+<script src="<?= asset('/assets/js/admin-products.js') ?>"></script>
 </body>
 </html>

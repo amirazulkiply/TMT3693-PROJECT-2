@@ -4,7 +4,10 @@ declare(strict_types=1);
 namespace App\Controllers;
 
 use PDO;
-use Exception;
+use DomainException;
+use Throwable;
+use App\Core\Request;
+use App\Core\View;
 use App\Core\Database;
 use App\Middleware\AuthMiddleware;
 
@@ -33,19 +36,16 @@ class OrderController {
         $orders = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
         $title = "Manage Orders - KrafBorneo";
-        ob_start();
-        require __DIR__ . '/../Views/admin/orders.php';
-        $content = ob_get_clean();
-        require __DIR__ . '/../Views/layout.php';
+        View::render('admin/orders', compact('title', 'orders'));
     }
 
     public function updateStatus() {
         $admin = $this->requireAdmin();
 
         if ($_SERVER['REQUEST_METHOD'] === 'POST') {
-            $order_id   = (int)($_POST['order_id'] ?? 0);
-            $new_status = trim($_POST['new_status'] ?? '');
-            $reason     = trim($_POST['reason'] ?? '');
+            $order_id   = (int) Request::str('order_id');
+            $new_status = trim(Request::str('new_status'));
+            $reason     = trim(Request::str('reason'));
             $admin_id   = (int)$admin['user_id'];
 
             if ($reason === '') {
@@ -70,18 +70,19 @@ class OrderController {
                 $stmt->execute([$order_id]);
                 $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
-                if (!$order) throw new Exception("Order not found.");
+                if (!$order) throw new DomainException("Order not found.");
 
                 $current_status = $order['order_status'];
 
-                if (!in_array($new_status, $allowedTransitions[$current_status])) {
-                    throw new Exception("Invalid state transition from '$current_status' to '$new_status'.");
+                if (!in_array($new_status, $allowedTransitions[$current_status] ?? [], true)) {
+                    throw new DomainException("Invalid state transition from '$current_status' to '$new_status'.");
                 }
 
                 $updateStmt = $this->pdo->prepare("UPDATE orders SET order_status = ? WHERE order_id = ?");
                 $updateStmt->execute([$new_status, $order_id]);
 
-                if ($new_status === 'Cancelled') {
+                // Both outcomes release the stock reserved at checkout, exactly once.
+                if (in_array($new_status, ['Cancelled', 'Failed'], true)) {
                     $itemStmt = $this->pdo->prepare("SELECT product_id, quantity FROM order_items WHERE order_id = ?");
                     $itemStmt->execute([$order_id]);
                     $items = $itemStmt->fetchAll(PDO::FETCH_ASSOC);
@@ -107,15 +108,16 @@ class OrderController {
                 $emailStmt->execute([$order_id, $order['user_id'], $subject, $body]);
 
                 $this->pdo->commit();
-                $_SESSION['flash'] = "Order #$order_id updated to $new_status successfully.";
+                $_SESSION['order_success'] = "Order #$order_id updated to $new_status successfully.";
                 header("Location: /admin/orders");
                 exit;
 
-            } catch (Exception $e) {
+            } catch (Throwable $e) {
                 if ($this->pdo->inTransaction()) {
                     $this->pdo->rollBack();
                 }
-                $_SESSION['error'] = $e->getMessage();
+                error_log('[Order status] ' . $e->getMessage());
+                $_SESSION['error'] = $e instanceof DomainException ? $e->getMessage() : 'Could not update the order.';
                 header("Location: /admin/orders");
                 exit;
             }
@@ -144,9 +146,6 @@ class OrderController {
         $recentOrders = $recentStmt->fetchAll(PDO::FETCH_ASSOC);
 
         $title = "Admin Dashboard - KrafBorneo";
-        ob_start();
-        require __DIR__ . '/../Views/admin/dashboard.php';
-        $content = ob_get_clean();
-        require __DIR__ . '/../Views/layout.php';
+        View::render('admin/dashboard', compact('title', 'stats', 'recentOrders'));
     }
 }

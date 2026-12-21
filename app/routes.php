@@ -12,6 +12,7 @@ use App\Controllers\ProfileController;
 use App\Controllers\AuditLogController;
 use App\Controllers\OrderHistoryController;
 use App\Controllers\AdminItemController;
+use App\Controllers\AnalyticsController;
 use App\Core\Router;
 use App\Controllers\CartController;
 
@@ -41,7 +42,12 @@ $router->post('/checkout', [CheckoutController::class, 'store']);
 
 // Member 5 Routes — Admin Product CRUD & Audit Log
 $router->get('/admin/products',       [AdminItemController::class, 'index']);
+$router->post('/admin/products',      [AdminItemController::class, 'save']);
 $router->post('/admin/products/save', [AdminItemController::class, 'save']);
+
+// Member 6 — Live analytics and filtered data
+$router->get('/admin/analytics', [AnalyticsController::class, 'index']);
+$router->get('/api/analytics', [AnalyticsController::class, 'data']);
 
 // Member 7 Routes — Admin Dashboard & Order Management
 $router->get('/admin',                [OrderController::class, 'adminDashboard']);

@@ -113,7 +113,7 @@ p {margin:0 0 1em}
 .quick-add {position:absolute; right:0; top:35px}
 .quick-add button {display:grid; width:30px; height:30px; padding:0; place-items:center; background:transparent; border:1px solid #b5bcac; border-radius:50%; color:var(--ink); font:20px/1 Arial,sans-serif}
 .quick-add button:hover {background:#e7eddf}
-.cart-toast {position:fixed; right:20px; bottom:24px; max-width:calc(100vw - 40px); z-index:11; background:var(--forest-deep); color:#fff; border:1px solid #96ad96; border-radius:4px; padding:12px 20px; box-shadow:0 4px 15px #20382e33}
+.cart-toast {pointer-events:none; position:fixed; right:20px; bottom:24px; max-width:calc(100vw - 40px); z-index:11; background:var(--forest-deep); color:#fff; border:1px solid #96ad96; border-radius:4px; padding:12px 20px; box-shadow:0 4px 15px #20382e33}
 .story-block {background:#eee6d8; border-block:1px solid #dbd4c5}
 .story-inner {display:grid; grid-template-columns:1fr 1fr; align-items:center; gap:clamp(24px,6vw,95px); padding-block:clamp(37px,5.5vw,88px)}
 .story-inner h2 {font-size:clamp(42px,5vw,78px); letter-spacing:-.03em; margin:0; line-height:.98}

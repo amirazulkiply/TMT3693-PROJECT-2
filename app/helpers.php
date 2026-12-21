@@ -19,6 +19,25 @@ function asset(string $path): string
     return e($path . $version);
 }
 
+/** Seed rows store filenames, while admin uploads store a public path. */
+function productImage(array $product): string
+{
+    $image = ltrim((string) ($product['image_filename'] ?? ''), '/');
+    if (preg_match('~^(?:(assets/img|uploads/products)/)?([a-z0-9_-]+\.(?:webp|jpe?g|png))$~iD', $image, $parts)) {
+        $path = '/' . ($parts[1] ?: 'assets/img') . '/' . $parts[2];
+        if (is_file(BASE_PATH . '/public' . $path)) {
+            return asset($path);
+        }
+    }
+
+    // Older imports used descriptive filenames for the same twenty crafts.
+    $id = (int) $product['product_id'];
+    if ($id >= 1 && $id <= 20 && !str_starts_with($image, 'uploads/')) {
+        return asset(sprintf('/assets/img/product-%02d.webp', $id));
+    }
+    return asset('/assets/img/hero.webp');
+}
+
 /**
  * Render one labelled form field with its error message.
  * $form makes element ids unique when two forms share a page (e.g. login dialog + register page).

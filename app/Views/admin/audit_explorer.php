@@ -9,8 +9,10 @@
 
     <form method="GET" action="/admin/audit-logs" class="audit-filter">
         <label for="action"><strong>Filter by Action:</strong></label>
-        <select name="action" id="action" onchange="this.form.submit()">
+        <select name="action" id="action">
             <option value="">All Actions</option>
+            <option value="CREATE_PRODUCT" <?= $filterAction === 'CREATE_PRODUCT' ? 'selected' : '' ?>>Product Creation</option>
+            <option value="UPDATE_PRODUCT" <?= $filterAction === 'UPDATE_PRODUCT' ? 'selected' : '' ?>>Product Edits</option>
             <option value="PRICE_CHANGE" <?= $filterAction === 'PRICE_CHANGE' ? 'selected' : '' ?>>Price Changes</option>
             <option value="STOCK_CHANGE" <?= $filterAction === 'STOCK_CHANGE' ? 'selected' : '' ?>>Stock Changes</option>
             <option value="ORDER_STATUS_CHANGE" <?= $filterAction === 'ORDER_STATUS_CHANGE' ? 'selected' : '' ?>>Order Status Changes</option>
@@ -39,7 +41,7 @@
                     <td><?= htmlspecialchars((string)$log['log_id']) ?></td>
                     <td><?= htmlspecialchars($log['created_at']) ?></td>
                     <td><?= htmlspecialchars($log['admin_name']) ?></td>
-                    <td><span class="admin-badge badge-<?= strtolower($log['action_type']) ?>"><?= htmlspecialchars($log['action_type']) ?></span></td>
+                    <td><span class="admin-badge badge-<?= e(strtolower($log['action_type'])) ?>"><?= htmlspecialchars($log['action_type']) ?></span></td>
                     <td><?= htmlspecialchars((string)$log['target_id']) ?></td>
                     <td><?= htmlspecialchars((string)($log['old_value'] ?? '')) ?></td>
                     <td><?= htmlspecialchars((string)($log['new_value'] ?? '')) ?></td>

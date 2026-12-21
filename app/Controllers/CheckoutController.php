@@ -11,15 +11,14 @@ use App\Core\Response;
 use App\Core\Session;
 use App\Core\View;
 use App\Middleware\AuthMiddleware;
+use App\Models\Cart;
 use App\Services\RuleValidator;
 use PDO;
-use RuntimeException;
+use DomainException;
 use Throwable;
 
 final class CheckoutController
 {
-    private const ALLOWED_PAYMENT_METHODS = ['FPX', 'S Pay Global', 'Dummy Card'];
-
     /**
      * GET /checkout — Show checkout summary prefilled with the logged-in user's address.
      */
@@ -31,7 +30,8 @@ final class CheckoutController
         // Ensure CSRF token is initialized for the session
         Csrf::token();
 
-        $items = $this->fetchCartItems($pdo, (int) $user['user_id']);
+        $cart = new Cart($pdo);
+        $items = $this->fetchCartItems($cart, $cart->find((int) $user['user_id']));
 
         $subtotalCents = 0;
         foreach ($items as $item) {
@@ -56,6 +56,8 @@ final class CheckoutController
         foreach ($flashMessages as $flash) {
             if (($flash['type'] ?? '') === 'checkout_error' && !empty($flash['message'])) {
                 $errors[] = (string) $flash['message'];
+            } else {
+                Session::flash($flash['type'], $flash['message']);
             }
         }
 
@@ -78,17 +80,12 @@ final class CheckoutController
         $user   = AuthMiddleware::requireLogin();
         $userId = (int) $user['user_id'];
 
-        $rawPayment = trim(Request::str('payment_method'));
-        $paymentMethod = in_array($rawPayment, self::ALLOWED_PAYMENT_METHODS, true)
-            ? $rawPayment
-            : ($rawPayment !== '' ? $rawPayment : 'FPX');
-
         $input = [
             'delivery_address' => trim(Request::str('delivery_address')),
             'postcode'         => trim(Request::str('postcode')),
             'city'             => trim(Request::str('city')),
             'state'            => trim(Request::str('state')),
-            'payment_method'   => $paymentMethod,
+            'payment_method'   => trim(Request::str('payment_method')),
         ];
 
         // CSRF is already verified globally in public/index.php via Csrf::verifyRequest()
@@ -101,9 +98,13 @@ final class CheckoutController
 
         try {
             $pdo->beginTransaction();
+            // Use the same lock as cart edits, including checkouts from another device.
+            $cart = new Cart($pdo);
+            $cart->lockMember($userId);
+            $cartId = $cart->find($userId);
 
             // 1. Load cart items (reference quantities & names)
-            $cartItems = $this->fetchCartItems($pdo, $userId);
+            $cartItems = $this->fetchCartItems($cart, $cartId);
 
             $cartErrors = RuleValidator::validateCartItems($cartItems);
             if (!empty($cartErrors)) {
@@ -209,11 +210,12 @@ final class CheckoutController
                     :order_id, :product_id, :quantity, :unit_price_snapshot, :line_total_rm
                 )'
             );
+            // MySQL evaluates assignments left to right. Check the original stock before subtracting.
             $stockStmt = $pdo->prepare(
                 'UPDATE products
-                 SET stock_qty = stock_qty - :qty,
-                     is_available = CASE WHEN (stock_qty - :qty_zero) <= 0 THEN 0 ELSE is_available END
-                 WHERE product_id = :product_id AND stock_qty >= :qty_check'
+                 SET is_available = CASE WHEN stock_qty = ? THEN 0 ELSE is_available END,
+                     stock_qty = stock_qty - ?
+                 WHERE product_id = ? AND stock_qty >= ?'
             );
 
             foreach ($cartItems as $item) {
@@ -232,27 +234,17 @@ final class CheckoutController
                     ':line_total_rm'       => $lineTotal,
                 ]);
 
-                $stockStmt->execute([
-                    ':qty'        => $qty,
-                    ':qty_zero'   => $qty,
-                    ':product_id' => $productId,
-                    ':qty_check'  => $qty,
-                ]);
+                $stockStmt->execute([$qty, $qty, $productId, $qty]);
 
                 if ($stockStmt->rowCount() !== 1) {
-                    throw new RuntimeException('Stock changed concurrently for product #' . $productId);
+                    throw new DomainException('Stock changed concurrently for product #' . $productId);
                 }
             }
 
-            // 6. Clear user's cart
-            $clearStmt = $pdo->prepare(
-                'DELETE ci FROM cart_items ci
-                 INNER JOIN carts c ON c.cart_id = ci.cart_id
-                 WHERE c.user_id = :user_id'
-            );
-            $clearStmt->execute([':user_id' => $userId]);
-
+            // 6. Clear only the bag that was displayed and purchased.
+            $cart->clear($cartId);
             $pdo->commit();
+            $_SESSION['cart_count'] = 0;
 
             if (Request::wantsJson()) {
                 Response::json([
@@ -266,7 +258,7 @@ final class CheckoutController
 
             Session::flash('success', "Order {$orderNumber} placed successfully.");
             Response::redirect('/member/receipt?order_id=' . $orderId);
-        } catch (RuntimeException $e) {
+        } catch (DomainException $e) {
             if ($pdo->inTransaction()) {
                 $pdo->rollBack();
             }
@@ -281,23 +273,15 @@ final class CheckoutController
         }
     }
 
-    /**
-     * Read-only cart fetch for rendering GET /checkout.
-     *
-     * @return array<int, array<string, mixed>>
-     */
-    private function fetchCartItems(PDO $pdo, int $userId): array
+    /** Use the same lines as the bag, with the checkout validator's field names. */
+    private function fetchCartItems(Cart $cart, ?int $cartId): array
     {
-        $stmt = $pdo->prepare(
-            'SELECT ci.product_id, ci.quantity, p.product_name AS name, p.price_rm AS unit_price, p.stock_qty
-             FROM carts c
-             INNER JOIN cart_items ci ON ci.cart_id = c.cart_id
-             INNER JOIN products p ON p.product_id = ci.product_id
-             WHERE c.user_id = :user_id
-             ORDER BY p.product_id ASC'
-        );
-        $stmt->execute([':user_id' => $userId]);
-        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+        $items = $cart->items($cartId);
+        foreach ($items as &$item) {
+            $item['name'] = $item['product_name'];
+            $item['unit_price'] = $item['price_rm'];
+        }
+        return $items;
     }
 
     /**

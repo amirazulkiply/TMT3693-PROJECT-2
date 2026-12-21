@@ -1,201 +1,106 @@
 (function () {
   'use strict';
 
-  function showMessage(button, message) {
-    var area = button.parentElement.querySelector('[data-cart-feedback]');
+  const toast = document.querySelector('[data-cart-toast]');
+  let hideToast;
 
-    if (!area) {
-      area = document.createElement('span');
-      area.setAttribute('data-cart-feedback', '');
-      area.setAttribute('aria-live', 'polite');
-      button.parentElement.appendChild(area);
-    }
-
-    area.textContent = message;
+  function feedback(message) {
+    clearTimeout(hideToast);
+    toast.textContent = message;
+    toast.hidden = false;
+    hideToast = setTimeout(() => { toast.hidden = true; }, 4000);
   }
 
-  async function addToCart(button) {
-    var productId = Number(button.dataset.productId);
-    var tokenElement = document.querySelector('meta[name="csrf-token"]');
-    var csrfToken = tokenElement ? tokenElement.content : '';
-
-    if (!Number.isInteger(productId) || productId < 1) {
-      showMessage(button, 'Invalid product.');
-      return;
+  // Send a normal PHP form as well as the header so hosts that strip custom headers work.
+  async function update(data) {
+    const token = document.querySelector('meta[name="csrf-token"]').content;
+    data.set('csrf_token', token);
+    const response = await fetch('/api/cart/update', {
+      method: 'POST',
+      headers: { Accept: 'application/json', 'X-CSRF-Token': token, 'X-Requested-With': 'XMLHttpRequest' },
+      body: data
+    });
+    if (!response.headers.get('content-type')?.includes('application/json')) {
+      throw new Error('Unable to update the bag. Refresh the page and try again.');
     }
+    const result = await response.json();
+    if (!response.ok || !result.ok) throw new Error(result.message || 'Unable to update the bag.');
+    document.querySelector('.bag-count').textContent = result.item_count;
+    return result;
+  }
 
-    var form = button.closest('.add-to-cart-form');
-    var quantityField = form ? form.querySelector('[name=quantity]') : null;
-    var quantity = quantityField ? Number(quantityField.value) : 1;
-
-    if (!Number.isInteger(quantity) || quantity < 1) {
-      showMessage(button, 'Choose a valid quantity.');
-      return;
-    }
-
+  // Catalogue and detail page use the same form, including keyboard submission.
+  document.addEventListener('submit', async function (event) {
+    const form = event.target.closest('.add-to-cart-form');
+    if (!form) return;
+    event.preventDefault();
+    const button = form.querySelector('.btn-add-cart');
+    if (!button || button.disabled) return;
     button.disabled = true;
-    showMessage(button, 'Adding…');
-
     try {
-      var response = await fetch('/api/cart/update', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-          'X-CSRF-Token': csrfToken
-        },
-        body: JSON.stringify({
-          action: 'add',
-          product_id: productId,
-          quantity: quantity
-        })
-      });
-
-      var result = await response.json();
-
-      if (!response.ok || !result.ok) {
-        throw new Error(result.message || 'Could not add this item.');
-      }
-
-      var count = document.querySelector('.bag-count');
-      if (count) {
-        count.textContent = String(result.item_count);
-      }
-
-      showMessage(button, 'Added to bag.');
+      await update(new FormData(form));
+      feedback('Added to bag.');
     } catch (error) {
-      showMessage(button, error.message || 'Could not reach the server.');
+      feedback(error.message);
     } finally {
       button.disabled = false;
     }
-  }
-
-  document.addEventListener('click', function (event) {
-    var button = event.target.closest('.btn-add-cart');
-
-    if (button && !button.closest('.add-to-cart-form')) {
-      addToCart(button);
-    }
   });
 
-  document.addEventListener('submit', function (event) {
-    var form = event.target.closest('.add-to-cart-form');
-    if (!form) return;
+  document.addEventListener('click', async function (event) {
+    const button = event.target.closest('[data-cart-action]');
+    if (!button) return;
 
-    event.preventDefault();
-    var button = event.submitter || form.querySelector('.btn-add-cart');
-    if (button) addToCart(button);
-  });
-    async function changeCart(button) {
-    var row = button.closest('[data-cart-row]');
-    var itemId = Number(button.dataset.cartItemId);
-    var action = button.dataset.cartAction;
-    var tokenElement = document.querySelector('meta[name="csrf-token"]');
-    var csrfToken = tokenElement ? tokenElement.content : '';
-
-    if (!row || !Number.isInteger(itemId) || itemId < 1) {
-      return;
+    const row = button.closest('[data-cart-row]');
+    const area = row.querySelector('[data-cart-feedback]');
+    const quantity = row.querySelector('[data-cart-quantity]');
+    const action = button.dataset.cartAction;
+    const data = new FormData();
+    data.set('cart_item_id', button.dataset.cartItemId);
+    data.set('action', action === 'remove' ? 'remove' : 'quantity');
+    if (action !== 'remove') {
+      data.set('quantity', action === 'increase'
+        ? Number(quantity.textContent) + 1
+        : Math.min(Number(quantity.textContent) - 1, Number(row.dataset.limit)));
     }
 
-    var payload = {
-      action: action,
-      cart_item_id: itemId
-    };
-
-    if (action === 'increase' || action === 'decrease') {
-      var quantityElement = row.querySelector('[data-cart-quantity]');
-      var quantity = Number(quantityElement.textContent);
-      payload.action = 'quantity';
-      payload.quantity = action === 'increase' ? quantity + 1 : quantity - 1;
-    }
-
-    var keepDisabled = false;
-
-    button.disabled = true;
-    showMessage(button, 'Updating…');
-
+    // Avoid overlapping requests from different rows overwriting totals out of order.
+    const controls = document.querySelectorAll('[data-cart-action]:enabled');
+    controls.forEach(control => { control.disabled = true; });
+    area.textContent = 'Updating…';
+    let item;
     try {
-      var response = await fetch('/api/cart/update', {
-        method: 'POST',
-        credentials: 'same-origin',
-        headers: {
-          'Content-Type': 'application/json',
-          'Accept': 'application/json',
-          'X-Requested-With': 'XMLHttpRequest',
-          'X-CSRF-Token': csrfToken
-        },
-        body: JSON.stringify(payload)
-      });
-
-      var result = await response.json();
-
-      if (!response.ok || !result.ok) {
-        throw new Error(result.message || 'Could not update the cart.');
-      }
-
-      var bagCount = document.querySelector('.bag-count');
-      if (bagCount) bagCount.textContent = String(result.item_count);
-
-      var itemCount = document.querySelector('[data-cart-item-count]');
-      if (itemCount) itemCount.textContent = String(result.item_count);
-
-      var subtotal = document.querySelector('[data-cart-subtotal]');
-      if (subtotal) subtotal.textContent = 'RM ' + result.subtotal_rm;
-
+      const result = await update(data);
+      document.querySelector('[data-cart-item-count]').textContent = result.item_count;
+      document.querySelector('[data-cart-subtotal]').textContent = 'RM ' + result.subtotal_rm;
       if (action === 'remove') {
         row.remove();
-
-        if (result.items.length === 0) {
-          var layout = document.querySelector('.cart-layout');
-          var emptyMessage = document.createElement('p');
-          emptyMessage.textContent = 'Your bag is empty.';
-
-          var shopLink = document.createElement('a');
-          shopLink.href = '/products';
-          shopLink.className = 'btn';
-          shopLink.textContent = 'Explore the collection';
-
-          if (layout) layout.replaceWith(emptyMessage, shopLink);
-        }
-      } else {
-        var updatedItem = result.items.find(function (item) {
-          return Number(item.cart_item_id) === itemId;
-        });
-
-        if (updatedItem) {
-          row.querySelector('[data-cart-quantity]').textContent = String(updatedItem.quantity);
-          row.querySelector('[data-cart-line-total]').textContent =
-            'RM ' + Number(updatedItem.line_total_rm).toFixed(2);
-
-          var decreaseButton = row.querySelector('[data-cart-action="decrease"]');
-          if (decreaseButton) decreaseButton.disabled = Number(updatedItem.quantity) <= 1;
-
-          var increaseButton = row.querySelector('[data-cart-action="increase"]');
-          if (increaseButton) {
-            increaseButton.disabled =
-              Number(updatedItem.quantity) >= Number(updatedItem.stock_qty) ||
-              !Boolean(Number(updatedItem.is_available));
-          }
-
-          keepDisabled = action === 'increase'
-            ? increaseButton.disabled
-            : (action === 'decrease' && decreaseButton ? decreaseButton.disabled : false);
-          
-        }
+        if (result.items.length === 0) window.location.reload();
+        return;
       }
-
-      showMessage(button, 'Updated.');
+      item = result.items.find(line => String(line.cart_item_id) === button.dataset.cartItemId);
+      if (!item) {
+        window.location.reload();
+        return;
+      }
+      quantity.textContent = item.quantity;
+      row.querySelector('[data-cart-line-total]').textContent = 'RM ' + Number(item.line_total_rm).toFixed(2);
+      area.textContent = 'Updated.';
     } catch (error) {
-      showMessage(button, error.message || 'Could not reach the server.');
+      area.textContent = error.message;
     } finally {
-      button.disabled = keepDisabled;
+      controls.forEach(control => { control.disabled = false; });
+      if (item) {
+        row.dataset.limit = item.quantity_limit;
+        row.querySelector('[data-cart-action="decrease"]').disabled = item.quantity <= 1;
+        row.querySelector('[data-cart-action="increase"]').disabled =
+          item.quantity >= item.quantity_limit || !Number(item.is_available);
+      }
     }
-  }
+  });
 
-  document.addEventListener('click', function (event) {
-    var button = event.target.closest('[data-cart-action]');
-    if (button) changeCart(button);
+  // Returning from checkout or login can restore an outdated CSRF token and bag count.
+  window.addEventListener('pageshow', event => {
+    if (event.persisted) window.location.reload();
   });
 })();

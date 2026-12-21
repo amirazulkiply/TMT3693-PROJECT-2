@@ -16,7 +16,7 @@
   <div class="kb-home-block">
     <div class="kb-section-head">
       <h2>Browse by Sarawak Craft Category</h2>
-      <a href="/products" class="back-link">View All 20 Crafts &rarr;</a>
+      <a href="/products" class="back-link">View All <?= e(array_sum(array_column($categories, 'product_count'))) ?> Crafts &rarr;</a>
     </div>
     <div class="kb-category-grid">
       <?php foreach ($categories as $cat): ?>
@@ -37,7 +37,7 @@
       <?php foreach ($featured as $item): ?>
         <article class="craft-card">
           <a href="/product?id=<?= e($item['product_id']) ?>">
-            <img src="/assets/img/<?= e($item['image_filename']) ?>" alt="<?= e($item['product_name']) ?>">
+            <img src="<?= productImage($item) ?>" alt="<?= e($item['product_name']) ?>">
           </a>
           <div class="craft-card-body">
             <span class="craft-cat"><?= e($item['category_name']) ?></span>

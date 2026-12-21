@@ -246,6 +246,10 @@
   }
 
   // ---- Member 7: Print Receipt button (CSP-safe external listener) ---------------------------
+  // Inline change handlers are blocked by the site's content security policy.
+  var auditFilter = document.querySelector('.audit-filter select');
+  if (auditFilter) auditFilter.addEventListener('change', function () { auditFilter.form.requestSubmit(); });
+
   var printBtn = document.getElementById('print-receipt-btn');
   if (printBtn) {
     printBtn.addEventListener('click', function (e) {
