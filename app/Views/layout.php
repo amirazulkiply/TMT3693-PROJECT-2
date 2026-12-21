@@ -13,11 +13,11 @@ $path = Request::path();
   <meta name="csrf-token" content="<?= e(Csrf::token()) ?>">
   <meta name="theme-color" content="#1c3f34">
   <title><?= e($title) ?></title>
-  <link rel="stylesheet" href="/assets/fonts/fonts.css">
-  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="<?= asset('/assets/fonts/fonts.css') ?>">
+  <link rel="stylesheet" href="<?= asset('/assets/css/style.css') ?>">
   <link rel="stylesheet" href="/assets/css/catalog.css">
   <link rel="stylesheet" href="/assets/css/cart.css">
-  <script src="/assets/js/auth.js" defer></script>
+  <script src="<?= asset('/assets/js/auth.js') ?>" defer></script>
   <script src="/assets/js/cart.js" defer></script>
 </head>
 <body>

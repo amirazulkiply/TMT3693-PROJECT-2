@@ -8,6 +8,18 @@ function e(mixed $value): string
 }
 
 /**
+ * Link to a file in public/ with "?v=<time the file last changed>" added, already escaped.
+ * Every deploy that changes the file changes the link, so browsers load the new copy
+ * instead of an old cached one (e.g. an auth.js without the Show/Hide password button).
+ */
+function asset(string $path): string
+{
+    $file = dirname(__DIR__) . '/public' . $path;
+    $version = is_file($file) ? '?v=' . filemtime($file) : '';
+    return e($path . $version);
+}
+
+/**
  * Render one labelled form field with its error message.
  * $form makes element ids unique when two forms share a page (e.g. login dialog + register page).
  */
