@@ -40,7 +40,7 @@
             <h2>Audit Trail</h2>
             <p>View admin price, stock, and order-status changes.</p>
         </a>
-        <a href="/admin/products" class="action-card secondary">
+        <a href="/admin/products" class="action-card">
             <h2>Manage Products</h2>
             <p>Add, edit, or restock Sarawak craft products.</p>
         </a>
