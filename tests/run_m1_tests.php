@@ -98,9 +98,9 @@ $r = http($c, 'GET', $base . '/dashboard');
 check('F2-c', 'Functional', 'Dashboard opens after registration and shows the member name', $r['status'] === 200 && str_contains($r['body'], 'Siti Aminah'), "HTTP {$r['status']}");
 
 $tok = token($c, $base, '/profile');
-$r = http($c, 'POST', $base . '/profile', ['csrf_token' => $tok, 'full_name' => 'Aminah binti Ali', 'contact_no' => '+60128765432', 'address' => 'No 5, Jalan Samarahan, Kota Samarahan', 'postcode' => '94300', 'city' => 'Kota Samarahan', 'state' => 'Sarawak']);
+$r = http($c, 'POST', $base . '/profile', ['csrf_token' => $tok, 'full_name' => 'Aminah binti Ali', 'contact_no' => '+60 12-876 5432', 'address' => 'No 5, Jalan Samarahan, Kota Samarahan', 'postcode' => '94300', 'city' => 'Kota Samarahan', 'state' => 'Sarawak']);
 $st = $pdo->prepare('SELECT full_name, contact_no FROM users WHERE email = ?'); $st->execute([$u['email']]); $row = $st->fetch();
-check('F2-d', 'Functional', 'Profile edit is saved in the database', $r['status'] === 302 && $row['full_name'] === 'Aminah binti Ali' && $row['contact_no'] === '+60128765432', 'DB row: ' . json_encode($row));
+check('F2-d', 'Functional', 'Profile edit is saved; mobile "+60 12-876 5432" is stored as 0128765432', $r['status'] === 302 && $row['full_name'] === 'Aminah binti Ali' && $row['contact_no'] === '0128765432', 'DB row: ' . json_encode($row));
 
 $tok = token($c, $base, '/profile');
 $r = http($c, 'POST', $base . '/logout', ['csrf_token' => $tok]);
@@ -117,6 +117,8 @@ $bad = [
     'B1-b' => ['Password without a special character', ['password' => 'KrafSarawak2026', 'password_confirm' => 'KrafSarawak2026']],
     'B1-c' => ['Password confirmation does not match', ['password_confirm' => 'Kraf@Sarawak2027']],
     'B1-d' => ['Invalid mobile number 0212345', ['contact_no' => '0212345']],
+    'B1-p' => ['Mobile number with one digit too many 012-876 54321', ['contact_no' => '012-876 54321']],
+    'B1-q' => ['Mobile number in the non-mobile 015 range', ['contact_no' => '0151234567']],
     'B1-e' => ['Name with symbols and digits "Siti$123"', ['full_name' => 'Siti$123']],
     'B1-f' => ['Name of 2 characters', ['full_name' => 'Al']],
     'B1-g' => ['Invalid email format', ['email' => 'aminah@@example']],
@@ -138,6 +140,10 @@ $r = register($c, $base, $d);
 check('B1-m', 'Boundary', 'Accepted: password of exactly 10 characters', $r['status'] === 302, "HTTP {$r['status']}");
 $c = client(); $r = register($c, $base, valid(['address' => 'Lot 1, Jln']));
 check('B1-o', 'Boundary', 'Accepted: address of exactly 10 characters', $r['status'] === 302, "HTTP {$r['status']}");
+$c = client(); $d = valid(['contact_no' => '011-2345 6789']);
+$r = register($c, $base, $d);
+$st = $pdo->prepare('SELECT contact_no FROM users WHERE email = ?'); $st->execute([$d['email']]); $saved = (string) $st->fetchColumn();
+check('B1-r', 'Boundary', 'Accepted: 11-digit 011 mobile "011-2345 6789", stored as 01123456789', $r['status'] === 302 && $saved === '01123456789', "HTTP {$r['status']}, stored '$saved'");
 
 $e = 't.dup' . time() . '@example.com';
 $c = client(); register($c, $base, valid(['email' => $e]));
