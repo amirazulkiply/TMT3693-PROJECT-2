@@ -165,6 +165,13 @@
   }
 
   // ---- Field Validation (9-field brief rules) -------------------------------
+  // Malaysian mobile: same steps as UserValidator::normalizePhone() in the PHP app
+  function normalizePhone(v) {
+    var d = v.trim().replace(/[ -]/g, '');
+    d = d.replace(/^\+?60(?=1)/, '0');
+    return /^01(1[0-9]{8}|[02-46-9][0-9]{7})$/.test(d) ? d : null;
+  }
+
   var rules = {
     name: function (v) {
       v = v.trim();
@@ -178,7 +185,7 @@
       return '';
     },
     phone: function (v) {
-      return /^(\+?60|0)1\d{8,9}$/.test(v.trim()) ? '' : 'Enter a Malaysian mobile number, e.g. 0128765432 or +60128765432.';
+      return normalizePhone(v) !== null ? '' : 'Enter a Malaysian mobile number, e.g. 012-876 5432, 011-2345 6789 or +60 12-876 5432.';
     },
     address: function (v) {
       v = v.trim();
@@ -774,7 +781,7 @@
           state.user = {
             full_name: form.full_name.value.trim(),
             email: form.email.value.trim().toLowerCase(),
-            contact_no: form.contact_no.value.trim(),
+            contact_no: normalizePhone(form.contact_no.value),   // stored as 0128765432, like the server
             address: form.address.value.trim(),
             postcode: form.postcode.value.trim(),
             city: form.city.value.trim(),
@@ -797,7 +804,7 @@
           window.location.href = state.role === 'admin' ? './admin.html' : './dashboard.html';
         } else if (mode === 'profile') {
           state.user.full_name = form.full_name.value.trim();
-          state.user.contact_no = form.contact_no.value.trim();
+          state.user.contact_no = normalizePhone(form.contact_no.value);
           state.user.address = form.address.value.trim();
           state.user.postcode = form.postcode.value.trim();
           state.user.city = form.city.value.trim();

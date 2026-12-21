@@ -6,6 +6,14 @@
 (function () {
   'use strict';
 
+  // ---- Malaysian mobile number (same steps as UserValidator::normalizePhone() on the server) -----
+  // 1. drop spaces and dashes  2. +60 / 60 becomes a leading 0  3. 011 + 8 digits, or 010/012-014/016-019 + 7 digits
+  function normalizePhone(v) {
+    var d = v.trim().replace(/[ -]/g, '');
+    d = d.replace(/^\+?60(?=1)/, '0');
+    return /^01(1[0-9]{8}|[02-46-9][0-9]{7})$/.test(d) ? d : null;
+  }
+
   // ---- Field rules (same as the server) ------------------------------------------------------
   var rules = {
     name: function (v) {
@@ -20,7 +28,7 @@
       return '';
     },
     phone: function (v) {
-      if (!/^(\+?60|0)1\d{8,9}$/.test(v.trim())) return 'Enter a Malaysian mobile number, for example 0128765432 or +60128765432.';
+      if (normalizePhone(v) === null) return 'Enter a Malaysian mobile number, for example 012-876 5432, 011-2345 6789 or +60 12-876 5432.';
       return '';
     },
     address: function (v) {
