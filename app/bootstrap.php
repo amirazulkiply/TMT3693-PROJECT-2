@@ -54,6 +54,11 @@ set_error_handler(static function (int $no, string $str, string $file, int $line
     if (!(error_reporting() & $no)) {
         return false;
     }
+    // Deprecation notices (for example after the host upgrades PHP) are only logged, so they can never take the site down.
+    if ($no === E_DEPRECATED || $no === E_USER_DEPRECATED) {
+        error_log(sprintf('[Deprecated] %s in %s:%d', $str, $file, $line));
+        return true;
+    }
     throw new ErrorException($str, 0, $no, $file, $line);   // treat warnings as errors so they are logged and handled
 });
 
