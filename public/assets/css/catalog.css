@@ -408,3 +408,8 @@
   font-weight: 700;
   color: #7c4a2d;
 }
+
+/* Product not found page (moved out of inline style="" so the CSP style-src 'self' allows it) */
+.craft-not-found { text-align: center; padding: 4rem 1rem; }
+.craft-not-found h1 { color: #1c3f34; }
+.craft-not-found .muted { margin-bottom: 1.5rem; }

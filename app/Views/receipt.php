@@ -16,7 +16,7 @@
         <p><strong>Delivery Address:</strong> <?= htmlspecialchars($order['delivery_address']) ?></p>
         <p><strong>Status:</strong> <?= htmlspecialchars($order['order_status']) ?></p>
 
-        <table class="admin-table" style="width:100%; border-collapse:collapse; margin-top:20px;">
+        <table class="admin-table receipt-table">
             <thead>
                 <tr>
                     <th>Product</th>
@@ -52,7 +52,7 @@
         </div>
 
         <?php if (!empty($notifications)): ?>
-            <hr style="margin:30px 0; border:none; border-top:1px solid #eee;">
+            <hr class="receipt-divider">
             <h3>Email Notification Log</h3>
             <?php foreach ($notifications as $n): ?>
                 <div class="email-log">

@@ -39,12 +39,10 @@ final class Auth
             self::$loaded = true;
             if (isset($_SESSION['uid'])) {
                 $u = User::findById((int) $_SESSION['uid']);
-                
-                // TEMPORARILY BYPASSING STATUS CHECK BECAUSE COLUMN DOES NOT EXIST
-                if ($u) {
+                if ($u && $u['status'] === 'active') {
                     self::$user = $u;
                 } else {
-                    unset($_SESSION['uid']);   // deleted since login
+                    unset($_SESSION['uid']);   // deleted or suspended since login
                 }
             }
         }

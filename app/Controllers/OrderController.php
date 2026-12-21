@@ -6,7 +6,7 @@ namespace App\Controllers;
 use PDO;
 use Exception;
 use App\Core\Database;
-use App\Services\Auth;
+use App\Middleware\AuthMiddleware;
 
 class OrderController {
     private PDO $pdo;
@@ -15,13 +15,9 @@ class OrderController {
         $this->pdo = Database::pdo();
     }
 
+    /** Guests are sent to /login; logged-in non-admins get HTTP 403 (JSON for fetch() calls). */
     private function requireAdmin(): array {
-        $user = Auth::user();
-        if (!$user || ($user['role'] ?? '') !== 'admin') {
-            http_response_code(403);
-            die("Unauthorized access.");
-        }
-        return $user;
+        return AuthMiddleware::requireRole('admin');
     }
 
     public function index() {
@@ -116,7 +112,9 @@ class OrderController {
                 exit;
 
             } catch (Exception $e) {
-                $this->pdo->rollBack();
+                if ($this->pdo->inTransaction()) {
+                    $this->pdo->rollBack();
+                }
                 $_SESSION['error'] = $e->getMessage();
                 header("Location: /admin/orders");
                 exit;

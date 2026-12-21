@@ -6,7 +6,7 @@ namespace App\Controllers;
 use PDO;
 use Exception;
 use App\Core\Database;
-use App\Services\Auth;
+use App\Middleware\AuthMiddleware;
 
 class OrderHistoryController {
     private PDO $pdo;
@@ -17,11 +17,7 @@ class OrderHistoryController {
 
     // Member: View order history + status timeline
     public function index() {
-        $user = Auth::user();
-        if (!$user) {
-            header("Location: /login");
-            exit;
-        }
+        $user = AuthMiddleware::requireLogin();
 
         $userId = (int)$user['user_id'];
 
@@ -45,11 +41,7 @@ class OrderHistoryController {
 
     // Member: Secure receipt view (ownership check)
     public function receipt() {
-        $user = Auth::user();
-        if (!$user) {
-            header("Location: /login");
-            exit;
-        }
+        $user = AuthMiddleware::requireLogin();
 
         $orderId = (int)($_GET['order_id'] ?? 0);
         $userId  = (int)$user['user_id'];

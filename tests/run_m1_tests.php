@@ -147,14 +147,15 @@ check('B1-n', 'Boundary', 'Duplicate email in other letter case is rejected; ema
 
 // ---------------------------------------------------------------- S1 Broken authorization
 $guest = client(); $tg = token($guest, $base);
-$paths = ['/admin', '/admin/products', '/admin/orders'];
+$paths = ['/admin', '/admin/products', '/admin/orders', '/admin/audit-logs'];
+$adminPosts = ['/admin/products', '/admin/orders/status'];   // real admin mutation endpoints (Member 5 / Member 7)
 $okGuest = true; $notes = [];
 foreach ($paths as $p) {
     $r = http($guest, 'GET', $base . $p);
     $good = $r['status'] === 302 && $r['location'] === '/login' && !str_contains($r['body'], 'placeholder');
     $okGuest = $okGuest && $good; $notes[] = "$p {$r['status']}";
 }
-foreach (['/admin/products', '/admin/orders'] as $p) {
+foreach ($adminPosts as $p) {
     $r = http($guest, 'POST', $base . $p, ['csrf_token' => $tg]);
     $okGuest = $okGuest && $r['status'] === 302 && $r['location'] === '/login'; $notes[] = "POST $p {$r['status']}";
 }
@@ -165,7 +166,7 @@ http($m, 'POST', $base . '/login', ['csrf_token' => $tm, 'email' => 'member@kraf
 $ok = true; $notes = [];
 foreach ($paths as $p) { $r = http($m, 'GET', $base . $p); $ok = $ok && $r['status'] === 403; $notes[] = "$p {$r['status']}"; }
 $tm = token($m, $base, '/dashboard');
-foreach (['/admin/products', '/admin/orders'] as $p) { $r = http($m, 'POST', $base . $p, ['csrf_token' => $tm]); $ok = $ok && $r['status'] === 403; $notes[] = "POST $p {$r['status']}"; }
+foreach ($adminPosts as $p) { $r = http($m, 'POST', $base . $p, ['csrf_token' => $tm]); $ok = $ok && $r['status'] === 403; $notes[] = "POST $p {$r['status']}"; }
 check('S1-b', 'Authorization', 'Logged-in member is refused (HTTP 403) on admin URLs (GET and POST)', $ok, implode(', ', $notes));
 
 $a = client(); $ta = token($a, $base);
