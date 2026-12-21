@@ -16,7 +16,11 @@ function asset(string $path): string
 {
     $file = dirname(__DIR__) . '/public' . $path;
     $version = is_file($file) ? '?v=' . filemtime($file) : '';
-    return e($path . $version);
+    // Some shared hosts keep a second, stale /assets folder next to /public.
+    // Link directly to the deployed files when the whole project is the web root.
+    $root = $_SERVER['DOCUMENT_ROOT'] ?? '';
+    $prefix = $root !== '' && realpath($root) === dirname(__DIR__) ? '/public' : '';
+    return e($prefix . $path . $version);
 }
 
 /** Seed rows store filenames, while admin uploads store a public path. */

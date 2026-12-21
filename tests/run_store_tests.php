@@ -73,7 +73,9 @@ $guest = new Browser();
 $admin = new Browser();
 $other = new Browser();
 $label = 'Store test ' . bin2hex(random_bytes(5));
-$guest->request('/');
+$home = $guest->request('/');
+verify(preg_match('~src="((?:/public)?/assets/js/cart\.js\?v=\d+)"~', $home, $match) === 1
+    && str_contains($guest->request($match[1]), 'data-cart-toast'), 'Store loads the deployed cart script');
 $guest->api('/api/analytics', null, 401);
 $guest->request('/admin/products/save', 302, []);
 $guest->api(CART, ['action' => 'add', 'product_id' => 1, 'csrf_token' => 'invalid'], 403);
@@ -82,7 +84,7 @@ verify(true, 'Guest access and CSRF checks');
 $images = [];
 for ($page = 1; $page <= 3; $page++) {
     $html = $guest->request('/products?page=' . $page);
-    preg_match_all('~<img src="(/assets/img/product-\d+\.webp\?v=\d+)"~', $html, $matches);
+    preg_match_all('~<img src="((?:/public)?/assets/img/product-\d+\.webp\?v=\d+)"~', $html, $matches);
     $images = array_merge($images, $matches[1]);
 }
 verify(count(array_unique($images)) === 20, 'All three pages contain the twenty seed images');
@@ -110,7 +112,7 @@ $admin->request('/admin/products/save', 302, $product + [
 $html = $guest->request('/products?q=' . urlencode($label));
 verify(preg_match('~href="/product\?id=(\d+)"~', $html, $match) === 1, 'Created product appears in search');
 $id = (int) $match[1];
-verify(preg_match('~src="(/uploads/products/item_\w+\.webp\?v=\d+)"~', $html, $match) === 1, 'Upload path in catalogue');
+verify(preg_match('~src="((?:/public)?/uploads/products/item_\w+\.webp\?v=\d+)"~', $html, $match) === 1, 'Upload path in catalogue');
 $photo = $match[1];
 verify(getimagesizefromstring($guest->request($photo))['mime'] === 'image/webp', 'Uploaded WebP is served');
 $admin->request('/admin/products/save', 302, ['id' => $id, 'price' => '30.00', 'stock' => 12] + $product);
