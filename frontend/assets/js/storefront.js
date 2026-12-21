@@ -758,8 +758,38 @@
     form.state.value = state.user.state;
   }
 
+  // ---- View password: Show / Hide button inside every password box (same as public/assets/js/auth.js)
+  function setPasswordVisible(wrap, visible) {
+    var input = wrap.querySelector('input');
+    var button = wrap.querySelector('.pw-toggle');
+    input.type = visible ? 'text' : 'password';
+    button.textContent = visible ? 'Hide' : 'Show';
+    button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');
+  }
+
+  function hidePasswords(root) {
+    root.querySelectorAll('.pw-wrap').forEach(function (wrap) { setPasswordVisible(wrap, false); });
+  }
+
+  function initPasswordToggles() {
+    document.querySelectorAll('form[data-validate] input[type="password"]').forEach(function (input) {
+      var wrap = document.createElement('div');
+      wrap.className = 'pw-wrap';
+      input.parentNode.insertBefore(wrap, input);
+      wrap.appendChild(input);
+      var button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'pw-toggle';
+      button.setAttribute('aria-controls', input.id);
+      wrap.appendChild(button);
+      setPasswordVisible(wrap, false);
+      button.addEventListener('click', function () { setPasswordVisible(wrap, input.type === 'password'); });
+    });
+  }
+
   function initAuthForms() {
     var loginFails = 0;
+    initPasswordToggles();
     document.querySelectorAll('form[data-validate]').forEach(function (form) {
       form.querySelectorAll('[data-rule]').forEach(function (inp) {
         inp.addEventListener('blur', function () { if (inp.value !== '') validateField(inp, form); });
@@ -776,6 +806,7 @@
       form.addEventListener('submit', function (ev) {
         ev.preventDefault();
         if (!validateForm(form)) return;
+        hidePasswords(form);
         var mode = form.getAttribute('data-validate');
         if (mode === 'register') {
           state.user = {

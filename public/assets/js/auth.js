@@ -1,5 +1,6 @@
 /*
- * KrafBorneo - Member 1 front-end: client-side validation, password strength meter and the fetch() login dialog.
+ * KrafBorneo - Member 1 front-end: client-side validation, password strength meter, Show/Hide password button
+ * and the fetch() login dialog.
  * These checks give instant feedback only. The server (app/Services/UserValidator.php) repeats every rule,
  * because anything running in the browser can be bypassed.
  */
@@ -96,6 +97,44 @@
     return ok;
   }
 
+  // ---- View password: a Show / Hide button inside every password box -----------------------
+  // The button is created here, not in the PHP view, so it only appears when JavaScript can make it work.
+  // It only switches the input between type="password" and type="text" in this browser; nothing is sent anywhere.
+  function setPasswordVisible(wrap, visible) {
+    var input = wrap.querySelector('input');
+    var button = wrap.querySelector('.pw-toggle');
+    input.type = visible ? 'text' : 'password';
+    button.textContent = visible ? 'Hide' : 'Show';
+    button.setAttribute('aria-label', visible ? 'Hide password' : 'Show password');   // screen readers hear the action
+  }
+
+  // Mask every password again (before a form is sent, and when the login dialog closes).
+  function hidePasswords(root) {
+    root.querySelectorAll('.pw-wrap').forEach(function (wrap) { setPasswordVisible(wrap, false); });
+  }
+
+  document.querySelectorAll('form[data-validate] input[type="password"]').forEach(function (input) {
+    var wrap = document.createElement('div');
+    wrap.className = 'pw-wrap';
+    input.parentNode.insertBefore(wrap, input);
+    wrap.appendChild(input);
+
+    var button = document.createElement('button');
+    button.type = 'button';                          // type="button": clicking it never submits the form
+    button.className = 'pw-toggle';
+    button.setAttribute('aria-controls', input.id);
+    wrap.appendChild(button);
+    setPasswordVisible(wrap, false);
+
+    button.addEventListener('click', function () {
+      setPasswordVisible(wrap, input.type === 'password');
+    });
+  });
+
+  document.querySelectorAll('dialog').forEach(function (dlg) {
+    dlg.addEventListener('close', function () { hidePasswords(dlg); });   // Cancel button and the Esc key
+  });
+
   // ---- Wire up every validated form ---------------------------------------------------------
   document.querySelectorAll('form[data-validate]').forEach(function (form) {
     form.querySelectorAll('[data-rule]').forEach(function (input) {
@@ -115,7 +154,11 @@
 
     if (!form.hasAttribute('data-ajax-login')) {
       form.addEventListener('submit', function (ev) {
-        if (!checkForm(form)) ev.preventDefault();   // stop the request when the browser can already see a problem
+        if (!checkForm(form)) {
+          ev.preventDefault();   // stop the request when the browser can already see a problem
+          return;
+        }
+        hidePasswords(form);     // mask passwords again so the browser treats them as passwords when it saves them
       });
     }
   });
@@ -165,6 +208,7 @@
         })
         .then(function (r) {
           if (r.data && r.data.ok) {
+            hidePasswords(loginForm);
             window.location.href = r.data.redirect || '/dashboard';   // DOM/page changes only after the server says OK
           } else {
             formError.textContent = (r.data && r.data.message) || 'Login failed. Please try again.';
