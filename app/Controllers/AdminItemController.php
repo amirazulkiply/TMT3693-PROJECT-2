@@ -38,7 +38,7 @@ class AdminItemController {
             $flashError = $_SESSION['flash_error'] ?? null;
             unset($_SESSION['flash_success'], $_SESSION['flash_error']);
 
-            $title = "Urus Produk - KrafBorneo Admin";
+            $title = "Manage Products - KrafBorneo Admin";
             ob_start();
             require __DIR__ . '/../Views/admin/products.php';
             $content = ob_get_clean();
@@ -59,7 +59,7 @@ class AdminItemController {
             die("Method Not Allowed.");
         }
 
-        // Semak CSRF jika class Csrf ada method verify
+        // Check CSRF if Csrf class has a verify method
         if (method_exists(Csrf::class, 'verify') && !Csrf::verify($_POST['csrf_token'] ?? '')) {
             http_response_code(403);
             die("Invalid CSRF token.");
@@ -75,40 +75,40 @@ class AdminItemController {
         $isAvailable = isset($_POST['is_available']) ? 1 : 0;
         $auditReason = trim($_POST['audit_reason'] ?? '');
 
-        // Validasi 9-medan Server-Side
+        // Server-side 9-field validation
         $errors = [];
         if (mb_strlen($name) < 3 || mb_strlen($name) > 100) {
-            $errors[] = 'Nama produk mesti 3–100 aksara.';
+            $errors[] = 'Product name must be 3–100 characters.';
         }
         if (mb_strlen($description) < 20 || mb_strlen($description) > 1000) {
-            $errors[] = 'Penerangan mesti 20–1000 aksara.';
+            $errors[] = 'Description must be 20–1000 characters.';
         }
         if (!preg_match('/^\d+(\.\d{1,2})?$/', $price) || (float)$price <= 0 || (float)$price > 99999.99) {
-            $errors[] = 'Harga mesti antara RM 0.01 hingga RM 99,999.99 (maks. 2 perpuluhan).';
+            $errors[] = 'Price must be between RM 0.01 and RM 99,999.99 (max. 2 decimal places).';
         }
         if (!ctype_digit($stock) || (int)$stock < 0 || (int)$stock > 9999) {
-            $errors[] = 'Stok mesti nombor bulat antara 0 hingga 9,999.';
+            $errors[] = 'Stock must be a whole number between 0 and 9,999.';
         }
         if ($categoryId <= 0) {
-            $errors[] = 'Sila pilih kategori yang sah.';
+            $errors[] = 'Please select a valid category.';
         }
 
-        // Semak nama produk unik dalam kategori yang sama
+        // Check unique product name within the same category
         $dupSql = $productId
             ? "SELECT COUNT(*) FROM products WHERE category_id = ? AND product_name = ? AND product_id != ?"
             : "SELECT COUNT(*) FROM products WHERE category_id = ? AND product_name = ?";
         $dupStmt = $pdo->prepare($dupSql);
         $dupStmt->execute($productId ? [$categoryId, $name, $productId] : [$categoryId, $name]);
         if ($dupStmt->fetchColumn() > 0) {
-            $errors[] = 'Nama produk sudah wujud dalam kategori ini.';
+            $errors[] = 'A product with this name already exists in the selected category.';
         }
 
-        // Auto-availability jika stok 0 (Business Rule #1)
+        // Auto-availability if stock is 0 (Business Rule #1)
         if ((int)$stock === 0) {
             $isAvailable = 0;
         }
 
-        // Muat naik gambar (jika ada)
+        // Upload image (if provided)
         $newImage = null;
         if (isset($_FILES['product_image']) && $_FILES['product_image']['error'] !== UPLOAD_ERR_NO_FILE) {
             $uploader = new UploadService();
@@ -120,19 +120,19 @@ class AdminItemController {
             }
         }
 
-        // Semak produk lama jika Edit & wajibkan Audit Reason jika tukar harga/stok
+        // Check existing product on Edit & require Audit Reason if price/stock changed
         $oldProduct = null;
         if ($productId) {
             $oldStmt = $pdo->prepare("SELECT * FROM products WHERE product_id = ?");
             $oldStmt->execute([$productId]);
             $oldProduct = $oldStmt->fetch(PDO::FETCH_ASSOC);
             if (!$oldProduct) {
-                $errors[] = 'Produk tidak dijumpai.';
+                $errors[] = 'Product not found.';
             } else {
                 $priceChanged = (float)$oldProduct['price_rm'] !== (float)$price;
                 $stockChanged = (int)$oldProduct['stock_qty'] !== (int)$stock;
                 if (($priceChanged || $stockChanged) && $auditReason === '') {
-                    $errors[] = 'Sebab perubahan (Audit Reason) wajib diisi apabila mengubah harga atau stok.';
+                    $errors[] = 'An audit reason is required when changing price or stock.';
                 }
             }
         }
@@ -143,7 +143,7 @@ class AdminItemController {
             exit;
         }
 
-        // Transaksi SQL (Update/Insert + Audit Log secara atomik)
+        // SQL Transaction (atomic Update/Insert + Audit Log)
         try {
             $pdo->beginTransaction();
 
@@ -182,7 +182,7 @@ class AdminItemController {
                     ]);
                 }
 
-                $_SESSION['flash_success'] = "Produk '{$name}' berjaya dikemaskini & direkod dalam Audit Log.";
+                $_SESSION['flash_success'] = "Product '{$name}' was updated successfully and recorded in the Audit Log.";
             } else {
                 $imageToSave = $newImage ?? 'default-craft.webp';
                 $ins = $pdo->prepare("
@@ -199,17 +199,17 @@ class AdminItemController {
                 $log->execute([
                     $admin['user_id'],
                     $newId,
-                    "Nama: {$name} | RM " . number_format((float)$price, 2) . " | Stok: {$stock}"
+                    "Name: {$name} | RM " . number_format((float)$price, 2) . " | Stock: {$stock}"
                 ]);
 
-                $_SESSION['flash_success'] = "Produk baharu '{$name}' berjaya ditambah.";
+                $_SESSION['flash_success'] = "New product '{$name}' was added successfully.";
             }
 
             $pdo->commit();
         } catch (Throwable $e) {
             $pdo->rollBack();
             error_log($e->getMessage());
-            $_SESSION['flash_error'] = 'Ralat pangkalan data: transaksi dibatalkan (rollback).';
+            $_SESSION['flash_error'] = 'Database error: transaction rolled back.';
         }
 
         header('Location: /admin/products');

@@ -21,26 +21,26 @@ class UploadService {
 
     public function uploadProductImage(array $file): array {
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
-            return ['ok' => false, 'error' => 'Ralat semasa memuat naik gambar.'];
+            return ['ok' => false, 'error' => 'Error occurred while uploading the image.'];
         }
         if (($file['size'] ?? 0) > $this->maxSize) {
-            return ['ok' => false, 'error' => 'Saiz gambar mesti tidak melebihi 2 MB.'];
+            return ['ok' => false, 'error' => 'Image size must not exceed 2 MB.'];
         }
 
-        // Semak MIME type sebenar fail (elak fail .php menyamar jadi gambar)
+        // Check actual MIME type of the file (prevents .php files disguised as images)
         $finfo = new \finfo(FILEINFO_MIME_TYPE);
         $mime = $finfo->file($file['tmp_name']);
         if (!isset($this->allowedMimes[$mime])) {
-            return ['ok' => false, 'error' => 'Format dibenarkan: JPG, PNG, atau WebP sahaja.'];
+            return ['ok' => false, 'error' => 'Allowed formats: JPG, PNG, or WebP only.'];
         }
 
-        // Rename fail oleh server supaya unik & selamat
+        // Rename file on the server to ensure it is unique and secure
         $ext = $this->allowedMimes[$mime];
         $newFilename = 'kraf-' . bin2hex(random_bytes(8)) . '.' . $ext;
         $targetPath = $this->uploadDir . $newFilename;
 
         if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
-            return ['ok' => false, 'error' => 'Gagal menyimpan fail gambar ke pelayan.'];
+            return ['ok' => false, 'error' => 'Failed to save the image file to the server.'];
         }
 
         return ['ok' => true, 'filename' => $newFilename];
