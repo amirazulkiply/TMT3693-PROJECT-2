@@ -4,222 +4,123 @@ declare(strict_types=1);
 namespace App\Services;
 
 use App\Core\Database;
+use App\Core\Session;
+use App\Models\Cart;
+use DomainException;
 use PDO;
+use Throwable;
 
 final class CartService
 {
-    private PDO $pdo;
+    private PDO $db;
+    private Cart $cart;
 
     public function __construct()
     {
-        $this->pdo = Database::pdo();
-    }
-    private function guestToken(): string
-{
-    $token = $_SESSION['cart_token'] ?? '';
-
-    if (!is_string($token) || $token === '') {
-        $token = bin2hex(random_bytes(32));
-        $_SESSION['cart_token'] = $token;
+        $this->db = Database::pdo();
+        $this->cart = new Cart($this->db);
     }
 
-    return $token;
+    public function items(): array
+    {
+        $user = Auth::user();
+        $id = $this->cart->find($user ? (int) $user['user_id'] : null, $_SESSION['cart_token'] ?? null);
+        $items = $this->cart->items($id);
+        foreach ($items as &$item) {
+            $item['quantity_limit'] = min((int) $item['stock_qty'], RuleValidator::MAX_QTY_PER_SKU);
+        }
+        return $items;
+    }
+
+    /** Merge only this session's anonymous bag. Keep the member's existing quantities first. */
+    public function onLogin(int $userId): void
+    {
+        $guestId = $this->cart->find(null, $_SESSION['cart_token'] ?? null);
+        $adjusted = false;
+        $this->db->beginTransaction();
+        try {
+            $this->cart->lockMember($userId);
+            $memberId = $this->cart->find($userId);
+            $saved = array_column($this->cart->items($memberId), 'quantity', 'product_id');
+            foreach ($this->cart->items($guestId) as $item) {
+                $productId = (int) $item['product_id'];
+                $existing = (int) ($saved[$productId] ?? 0);
+                $limit = $item['is_available'] ? min((int) $item['stock_qty'], RuleValidator::MAX_QTY_PER_SKU) : 0;
+                $requested = $existing + (int) $item['quantity'];
+                $adjusted = $adjusted || $requested > $limit;
+                $quantity = min($requested, $limit);
+                if ($quantity > $existing) {
+                    $memberId ??= $this->cart->create($userId, null);
+                    $this->cart->setQuantity($memberId, $productId, $quantity);
+                    $saved[$productId] = $quantity;
+                }
+            }
+            if ($guestId !== null) {
+                $this->cart->discardGuest($guestId);
+            }
+            $this->db->commit();
+        } catch (Throwable $error) {
+            $this->db->rollBack();
+            throw $error;
+        }
+        unset($_SESSION['cart_token']);
+        $_SESSION['cart_count'] = array_sum($saved);
+        if ($adjusted) {
+            Session::flash('info', 'Some items could not be added within stock or order limits. Please review your bag.');
+            Auth::rememberIntended('/cart');
+        }
+    }
+
+    public function change(string $action, int $id, int $quantity): array
+    {
+        $user = Auth::user();
+        $userId = $user ? (int) $user['user_id'] : null;
+        $this->db->beginTransaction();
+        try {
+            if ($userId !== null) {
+                $this->cart->lockMember((int) $userId);
+            } else {
+                // PHP's session lock serializes requests for the same guest.
+                $_SESSION['cart_token'] ??= bin2hex(random_bytes(32));
+            }
+            $token = $userId === null ? $_SESSION['cart_token'] : null;
+            $cartId = $this->cart->find($userId, $token);
+            $items = $this->cart->items($cartId);
+
+            if ($action === 'add') {
+                $productId = $id;
+                $quantity += (int) (array_column($items, 'quantity', 'product_id')[$productId] ?? 0);
+            } else {
+                // Item IDs from another bag must never be editable or removable here.
+                $item = array_column($items, null, 'cart_item_id')[$id] ?? null;
+                if (!$item) {
+                    throw new DomainException('Cart item was not found.');
+                }
+                $productId = (int) $item['product_id'];
+            }
+
+            if ($action === 'remove') {
+                $this->cart->remove($cartId, $id);
+            } else {
+                $stock = $this->cart->stock($productId);
+                if ($stock === null) {
+                    throw new DomainException('This product is not available.');
+                }
+                if ($quantity > $stock) {
+                    throw new DomainException('Requested quantity exceeds available stock.');
+                }
+                if ($quantity > RuleValidator::MAX_QTY_PER_SKU) {
+                    throw new DomainException('Maximum quantity per product is ' . RuleValidator::MAX_QTY_PER_SKU . '.');
+                }
+                $cartId ??= $this->cart->create($userId, $token);
+                $this->cart->setQuantity($cartId, $productId, $quantity);
+            }
+            $updated = $this->items();
+            $this->db->commit();
+            return $updated;
+        } catch (Throwable $error) {
+            $this->db->rollBack();
+            throw $error;
+        }
+    }
 }
-public function currentCartId(): int
-{
-    $user = Auth::user();
-
-    if ($user !== null) {
-        $stmt = $this->pdo->prepare(
-            'SELECT cart_id FROM carts WHERE user_id = :user_id LIMIT 1'
-        );
-        $stmt->execute(['user_id' => (int) $user['user_id']]);
-    } else {
-        $token = $this->guestToken();
-
-        $stmt = $this->pdo->prepare(
-            'SELECT cart_id FROM carts WHERE session_token = :token LIMIT 1'
-        );
-        $stmt->execute(['token' => $token]);
-    }
-
-    $cartId = $stmt->fetchColumn();
-
-    if ($cartId !== false) {
-        return (int) $cartId;
-    }
-
-    if ($user !== null) {
-        $stmt = $this->pdo->prepare(
-            'INSERT INTO carts (user_id, session_token) VALUES (:user_id, NULL)'
-        );
-        $stmt->execute(['user_id' => (int) $user['user_id']]);
-    } else {
-        $stmt = $this->pdo->prepare(
-            'INSERT INTO carts (user_id, session_token) VALUES (NULL, :token)'
-        );
-        $stmt->execute(['token' => $token]);
-    }
-
-    return (int) $this->pdo->lastInsertId();
-}
-public function items(): array
-{
-    $sql = "
-        SELECT
-            ci.cart_item_id,
-            ci.product_id,
-            ci.quantity,
-            p.product_name,
-            p.price_rm,
-            p.stock_qty,
-            p.image_filename,
-            p.is_available,
-            (p.price_rm * ci.quantity) AS line_total_rm
-        FROM cart_items ci
-        INNER JOIN products p ON p.product_id = ci.product_id
-        WHERE ci.cart_id = :cart_id
-        ORDER BY ci.added_at ASC
-    ";
-
-    $stmt = $this->pdo->prepare($sql);
-    $stmt->execute(['cart_id' => $this->currentCartId()]);
-
-    return $stmt->fetchAll();
-}
-public function add(int $productId, int $quantity = 1): array
-{
-    if ($productId < 1 || $quantity < 1) {
-        throw new \InvalidArgumentException('Choose a valid product and quantity.');
-    }
-
-    $stmt = $this->pdo->prepare(
-        'SELECT stock_qty, is_available
-         FROM products
-         WHERE product_id = :product_id
-         LIMIT 1'
-    );
-    $stmt->execute(['product_id' => $productId]);
-    $product = $stmt->fetch();
-
-    if (!$product || !(bool) $product['is_available']) {
-        throw new \DomainException('This product is not available.');
-    }
-
-    $cartId = $this->currentCartId();
-    $stock = (int) $product['stock_qty'];
-
-    $stmt = $this->pdo->prepare(
-        'SELECT cart_item_id, quantity
-         FROM cart_items
-         WHERE cart_id = :cart_id AND product_id = :product_id
-         LIMIT 1'
-    );
-    $stmt->execute([
-        'cart_id' => $cartId,
-        'product_id' => $productId,
-    ]);
-    $existing = $stmt->fetch();
-
-    $newQuantity = ($existing ? (int) $existing['quantity'] : 0) + $quantity;
-
-    if ($newQuantity > $stock) {
-        throw new \DomainException('Requested quantity exceeds available stock.');
-    }
-
-    if ($existing) {
-        $stmt = $this->pdo->prepare(
-            'UPDATE cart_items
-             SET quantity = :quantity
-             WHERE cart_item_id = :cart_item_id AND cart_id = :cart_id'
-        );
-        $stmt->execute([
-            'quantity' => $newQuantity,
-            'cart_item_id' => (int) $existing['cart_item_id'],
-            'cart_id' => $cartId,
-        ]);
-    } else {
-        $stmt = $this->pdo->prepare(
-            'INSERT INTO cart_items (cart_id, product_id, quantity)
-             VALUES (:cart_id, :product_id, :quantity)'
-        );
-        $stmt->execute([
-            'cart_id' => $cartId,
-            'product_id' => $productId,
-            'quantity' => $newQuantity,
-        ]);
-    }
-
-    return $this->items();
-}
-public function updateQuantity(int $cartItemId, int $quantity): array
-{
-    if ($cartItemId < 1 || $quantity < 1) {
-        throw new \InvalidArgumentException('Choose a valid cart item and quantity.');
-    }
-
-    $cartId = $this->currentCartId();
-
-    $stmt = $this->pdo->prepare(
-        'SELECT ci.cart_item_id, p.stock_qty, p.is_available
-         FROM cart_items ci
-         INNER JOIN products p ON p.product_id = ci.product_id
-         WHERE ci.cart_item_id = :item_id
-           AND ci.cart_id = :cart_id
-         LIMIT 1'
-    );
-    $stmt->execute([
-        'item_id' => $cartItemId,
-        'cart_id' => $cartId,
-    ]);
-    $item = $stmt->fetch();
-
-    if (!$item) {
-        throw new \DomainException('Cart item was not found.');
-    }
-
-    if (!(bool) $item['is_available']) {
-        throw new \DomainException('This product is not available.');
-    }
-
-    if ($quantity > (int) $item['stock_qty']) {
-        throw new \DomainException('Requested quantity exceeds available stock.');
-    }
-
-    $stmt = $this->pdo->prepare(
-        'UPDATE cart_items
-         SET quantity = :quantity
-         WHERE cart_item_id = :item_id AND cart_id = :cart_id'
-    );
-    $stmt->execute([
-        'quantity' => $quantity,
-        'item_id' => $cartItemId,
-        'cart_id' => $cartId,
-    ]);
-
-    return $this->items();
-}
-public function remove(int $cartItemId): array
-{
-    if ($cartItemId < 1) {
-        throw new \InvalidArgumentException('Choose a valid cart item.');
-    }
-
-    $stmt = $this->pdo->prepare(
-        'DELETE FROM cart_items
-         WHERE cart_item_id = :item_id
-           AND cart_id = :cart_id'
-    );
-    $stmt->execute([
-        'item_id' => $cartItemId,
-        'cart_id' => $this->currentCartId(),
-    ]);
-
-    if ($stmt->rowCount() === 0) {
-        throw new \DomainException('Cart item was not found.');
-    }
-
-    return $this->items();
-}
-}
-

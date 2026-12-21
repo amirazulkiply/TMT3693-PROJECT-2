@@ -1,10 +1,23 @@
 <?php
 declare(strict_types=1);
 
-final class AnalyticsCtrl
+namespace App\Models;
+
+use DateTimeImmutable;
+use InvalidArgumentException;
+use PDO;
+use UnexpectedValueException;
+
+final class Analytics
 {
     private const LOW_STOCK_THRESHOLD = 5;
     private const SALES_STATUSES = "'Confirmed', 'Processing', 'Completed'";
+    // Use the checkout price snapshot. Shared hosts need no extra database views.
+    private const SALES_LINES = '(SELECT o.order_id, o.user_id, o.created_at, o.order_status AS status,
+                                        c.category_id, c.category_name, oi.line_total_rm AS sales_amount
+                                 FROM orders o JOIN order_items oi ON oi.order_id = o.order_id
+                                 JOIN products p ON p.product_id = oi.product_id
+                                 JOIN categories c ON c.category_id = p.category_id) AS sales_lines';
     private const PERIODS = ['7', '30', '90', 'all'];
 
     public function __construct(private PDO $db)
@@ -13,11 +26,7 @@ final class AnalyticsCtrl
 
     public function getCategories(): array
     {
-        $statement = $this->db->query(
-            'SELECT category_id, category_name FROM categories ORDER BY category_name'
-        );
-
-        return $statement->fetchAll();
+        return $this->fetchAll('SELECT category_id, category_name FROM categories ORDER BY category_name', []);
     }
 
     public function getDashboardData(string $period, ?int $categoryId): array
@@ -42,7 +51,7 @@ final class AnalyticsCtrl
                 COUNT(DISTINCT order_totals.user_id) AS customer_count
             FROM (
                 SELECT order_id, user_id, SUM(sales_amount) AS order_sales
-                FROM v_analytics_order_sales
+                FROM " . self::SALES_LINES . "
                 WHERE status IN (" . self::SALES_STATUSES . ")
                 $filter
                 GROUP BY order_id, user_id
@@ -52,7 +61,7 @@ final class AnalyticsCtrl
 
         $categoryRows = $this->fetchAll(
             "SELECT category_name, SUM(sales_amount) AS sales
-             FROM v_analytics_order_sales
+             FROM " . self::SALES_LINES . "
              WHERE status IN (" . self::SALES_STATUSES . ")
              $filter
              GROUP BY category_id, category_name
@@ -62,7 +71,7 @@ final class AnalyticsCtrl
 
         $dailyRows = $this->fetchAll(
             "SELECT DATE(created_at) AS sales_date, SUM(sales_amount) AS sales
-             FROM v_analytics_order_sales
+             FROM " . self::SALES_LINES . "
              WHERE status IN (" . self::SALES_STATUSES . ")
              $filter
              GROUP BY DATE(created_at)
@@ -73,22 +82,27 @@ final class AnalyticsCtrl
         $orderFilter = $this->getOrderFilter($startDate, $categoryId);
         $statusParameters = $this->getOrderParameters($startDate, $categoryId);
         $statusRows = $this->fetchAll(
-            "SELECT o.status, COUNT(DISTINCT o.order_id) AS order_count
+            "SELECT o.order_status AS status, COUNT(DISTINCT o.order_id) AS order_count
              FROM orders o
              WHERE 1 = 1
              $orderFilter
-             GROUP BY o.status
-             ORDER BY o.status",
+             GROUP BY o.order_status
+             ORDER BY o.order_status",
             $statusParameters
         );
 
-        $stockSql = 'SELECT COUNT(*) AS low_stock_count FROM v_analytics_inventory WHERE stock_qty <= :threshold';
+        $stockSql = ' FROM products WHERE stock_qty <= :threshold';
         $stockParameters = [':threshold' => self::LOW_STOCK_THRESHOLD];
         if ($categoryId !== null) {
             $stockSql .= ' AND category_id = :stock_category_id';
             $stockParameters[':stock_category_id'] = $categoryId;
         }
-        $stockCount = $this->fetchOne($stockSql, $stockParameters);
+        $stockCount = $this->fetchOne('SELECT COUNT(*) AS low_stock_count' . $stockSql, $stockParameters);
+        $stockRows = $this->fetchAll(
+            'SELECT product_name, stock_qty' . $stockSql
+            . ' ORDER BY stock_qty, product_id LIMIT 10',
+            $stockParameters
+        );
 
         return [
             'summary' => [
@@ -121,6 +135,7 @@ final class AnalyticsCtrl
                     ['#f59e0b', '#0f766e', '#2563eb', '#dc2626', '#64748b', '#7c3aed']
                 ),
             ],
+            'stock' => $stockRows,
             'low_stock_threshold' => self::LOW_STOCK_THRESHOLD,
         ];
     }

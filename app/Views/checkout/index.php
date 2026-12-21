@@ -3,6 +3,7 @@
 declare(strict_types=1);
 
 use App\Core\Csrf;
+use App\Services\RuleValidator;
 
 /** @var string $title */
 /** @var array<string, mixed> $user */
@@ -42,15 +43,7 @@ if (!isset($paymentMeta[$paymentValue])) {
     $paymentValue = 'FPX';
 }
 ?>
-<!DOCTYPE html>
-<html lang="en">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title><?= $e($title ?? 'Checkout | KrafBorneo') ?></title>
-</head>
-<body>
-    <main class="checkout-page">
+    <div class="checkout-page container page-shell">
         <h1>Checkout</h1>
 
         <?php if (!empty($errors)): ?>
@@ -69,6 +62,7 @@ if (!isset($paymentMeta[$paymentValue])) {
             <?php if (empty($items)): ?>
                 <p>Your bag is empty. Please add items before checking out.</p>
             <?php else: ?>
+                <div class="table-wrap">
                 <table>
                     <thead>
                         <tr>
@@ -94,23 +88,23 @@ if (!isset($paymentMeta[$paymentValue])) {
                         <?php endforeach; ?>
                     </tbody>
                 </table>
+                </div>
 
                 <div class="totals">
                     <p>Subtotal: <strong>RM <?= number_format($subtotalRm, 2) ?></strong></p>
 
-                    <?php if ($shipping !== null): ?>
-                        <p>
-                            Shipping (<?= $e($shipping['zone']) ?>):
-                            <?php if ($shipping['free_shipping']): ?>
-                                <strong>FREE</strong>
-                            <?php else: ?>
-                                <strong>RM <?= number_format($shippingRm, 2) ?></strong>
-                            <?php endif; ?>
-                        </p>
-                        <p>Estimated Total: <strong>RM <?= number_format($totalRm, 2) ?></strong></p>
-                    <?php else: ?>
-                        <p>Shipping: Calculated after entering a valid 5-digit postcode (Free shipping above RM 350.00).</p>
-                    <?php endif; ?>
+                    <div id="shipping-estimate" aria-live="polite"
+                         data-subtotal="<?= e($subtotalRm) ?>"
+                         data-free-above="<?= e(RuleValidator::FREE_SHIPPING_THRESHOLD_RM) ?>"
+                         data-zones="<?= e(json_encode(RuleValidator::SHIPPING_ZONES)) ?>">
+                        <p data-shipping-hint <?= $shipping !== null ? 'hidden' : '' ?>>Enter a five-digit postcode to estimate delivery.</p>
+                        <div data-shipping-values <?= $shipping === null ? 'hidden' : '' ?>>
+                            <p>Shipping (<span data-zone><?= e($shipping['zone'] ?? '') ?></span>):
+                                <strong data-rate><?= ($shipping['free_shipping'] ?? false) ? 'FREE' : 'RM ' . number_format($shippingRm, 2) ?></strong>
+                            </p>
+                            <p>Estimated Total: <strong data-total>RM <?= number_format($totalRm, 2) ?></strong></p>
+                        </div>
+                    </div>
                 </div>
             <?php endif; ?>
         </section>
@@ -118,27 +112,27 @@ if (!isset($paymentMeta[$paymentValue])) {
         <section class="checkout-form-section">
             <h2>Delivery &amp; Payment</h2>
 
-            <form method="POST" action="/checkout" id="checkout-form">
+            <form method="POST" action="/checkout" id="checkout-form" class="account-form">
                 <?= Csrf::field() ?>
 
-                <div>
+                <div class="field">
                     <label for="delivery_address">Delivery Address</label>
-                    <textarea id="delivery_address" name="delivery_address" rows="3" required><?= $e((string) $addressValue) ?></textarea>
+                    <textarea id="delivery_address" name="delivery_address" rows="3" minlength="5" maxlength="200" required><?= $e((string) $addressValue) ?></textarea>
                 </div>
 
-                <div>
+                <div class="field">
                     <label for="postcode">Postcode</label>
                     <input id="postcode" name="postcode" type="text" maxlength="5" pattern="\d{5}" value="<?= $e((string) $postcodeValue) ?>" required>
                 </div>
 
-                <div>
+                <div class="field">
                     <label for="city">City</label>
-                    <input id="city" name="city" type="text" value="<?= $e((string) $cityValue) ?>" required>
+                    <input id="city" name="city" maxlength="80" type="text" value="<?= $e((string) $cityValue) ?>" required>
                 </div>
 
-                <div>
+                <div class="field">
                     <label for="state">State</label>
-                    <input id="state" name="state" type="text" value="<?= $e((string) $stateValue) ?>" required>
+                    <input id="state" name="state" maxlength="60" type="text" value="<?= $e((string) $stateValue) ?>" required>
                 </div>
 
                 <fieldset>
@@ -171,8 +165,5 @@ if (!isset($paymentMeta[$paymentValue])) {
                 </button>
             </form>
         </section>
-    </main>
-
-    <script src="/assets/js/checkout.js" defer></script>
-</body>
-</html>
+    </div>
+    <script src="<?= asset('/assets/js/checkout.js') ?>" defer></script>

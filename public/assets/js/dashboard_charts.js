@@ -1,9 +1,10 @@
 (() => {
+    'use strict';
     const periodFilter = document.getElementById('period-filter');
     const categoryFilter = document.getElementById('category-filter');
     const filterStatus = document.getElementById('filter-status');
     const errorMessage = document.getElementById('dashboard-error');
-    const currency = new Intl.NumberFormat(undefined, {
+    const currency = new Intl.NumberFormat('en-MY', {
         style: 'currency',
         currency: 'MYR',
         maximumFractionDigits: 2,
@@ -25,10 +26,10 @@
                     tooltip: {
                         callbacks: {
                             label(context) {
-                                const value = context.dataset.type === 'doughnut'
+                                const value = type === 'doughnut'
                                     ? context.parsed
                                     : context.raw;
-                                const label = context.dataset.label || context.label;
+                                const label = type === 'doughnut' ? context.label : context.dataset.label;
                                 return `${label}: ${type === 'doughnut' ? number.format(value) : currency.format(value)}`;
                             },
                         },
@@ -61,7 +62,23 @@
         charts.orderStatus = createChart('order-status', 'doughnut');
     }
 
-    function updateChart(chart, data) {
+    function updateChart(chart, data, series) {
+        // Tables remain available when the chart library cannot be loaded.
+        const body = document.querySelector('[data-series="' + series + '"]');
+        body.replaceChildren();
+        data.labels.forEach((label, index) => {
+            const row = body.insertRow();
+            row.insertCell().textContent = label;
+            const value = data.datasets[0].data[index];
+            row.insertCell().textContent = series === "by_status" ? number.format(value) : currency.format(value);
+        });
+        const plot = document.querySelector('[data-chart="' + series + '"]');
+        plot.hidden = !chart || data.labels.length === 0;
+        if (!data.labels.length) body.insertRow().insertCell().textContent = "No matching orders.";
+        if (!chart || !data.labels.length) {
+            body.closest("details").open = true;
+            return;
+        }
         chart.data.labels = data.labels;
         chart.data.datasets = data.datasets;
         chart.update();
@@ -101,7 +118,7 @@
         categoryFilter.disabled = true;
 
         try {
-            const response = await fetch(`api/analytics.php?${query}`, {
+            const response = await fetch(`/api/analytics?${query}`, {
                 headers: { Accept: 'application/json' },
                 signal: requestController.signal,
             });
@@ -110,9 +127,17 @@
 
             populateCategories(result.categories);
             updateSummary(result.dashboard.summary, result.dashboard.low_stock_threshold);
-            updateChart(charts.salesByCategory, result.dashboard.charts.sales_by_category);
-            updateChart(charts.salesOverTime, result.dashboard.charts.sales_over_time);
-            updateChart(charts.orderStatus, result.dashboard.charts.order_status);
+            updateChart(charts.salesByCategory, result.dashboard.charts.sales_by_category, 'by_category');
+            updateChart(charts.salesOverTime, result.dashboard.charts.sales_over_time, 'by_date');
+            updateChart(charts.orderStatus, result.dashboard.charts.order_status, 'by_status');
+            const list = document.createElement('ul');
+            result.dashboard.stock.forEach(product => {
+                const li = document.createElement('li');
+                li.textContent = product.product_name + ' — ' + product.stock_qty + ' left';
+                list.append(li);
+            });
+            if (!list.children.length) list.textContent = 'No low-stock products.';
+            document.getElementById('low-list').replaceChildren(list);
             filterStatus.textContent = `Updated ${new Intl.DateTimeFormat(undefined, {
                 hour: 'numeric',
                 minute: '2-digit',
@@ -131,7 +156,8 @@
         }
     }
 
-    initializeCharts();
+    if (window.Chart) initializeCharts();
+    document.getElementById('analytics-filters').addEventListener('reset', () => setTimeout(refreshDashboard, 0));
     periodFilter.addEventListener('change', refreshDashboard);
     categoryFilter.addEventListener('change', refreshDashboard);
     refreshDashboard();

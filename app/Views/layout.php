@@ -15,10 +15,13 @@ $path = Request::path();
   <title><?= e($title) ?></title>
   <link rel="stylesheet" href="<?= asset('/assets/fonts/fonts.css') ?>">
   <link rel="stylesheet" href="<?= asset('/assets/css/style.css') ?>">
-  <link rel="stylesheet" href="/assets/css/catalog.css">
-  <link rel="stylesheet" href="/assets/css/cart.css">
+  <link rel="stylesheet" href="<?= asset('/assets/css/catalog.css') ?>">
+  <link rel="stylesheet" href="<?= asset('/assets/css/cart.css') ?>">
+  <?php if ($path === '/admin/analytics'): ?>
+    <link rel="stylesheet" href="<?= asset('/assets/css/analytics.css') ?>">
+  <?php endif; ?>
   <script src="<?= asset('/assets/js/auth.js') ?>" defer></script>
-  <script src="/assets/js/cart.js" defer></script>
+  <script src="<?= asset('/assets/js/cart.js') ?>" defer></script>
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to content</a>
@@ -78,6 +81,8 @@ $path = Request::path();
 <main id="main" tabindex="-1">
   <?= $content ?>
 </main>
+
+<div class="cart-toast" data-cart-toast role="status" hidden></div>
 
 <footer class="site-footer">
   <div class="container footer-inner">

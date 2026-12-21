@@ -53,10 +53,11 @@ final class AuthController
 
         Auth::login(User::findById($userId));   // 4. new session ID
         Session::flash('success', 'Welcome to KrafBorneo! Your account has been created.');
+        $to = Auth::pullIntended() ?? '/dashboard';
         if (Request::wantsJson()) {
-            Response::json(['ok' => true, 'redirect' => '/dashboard'], 201);
+            Response::json(['ok' => true, 'redirect' => $to], 201);
         }
-        Response::redirect('/dashboard');
+        Response::redirect($to);
     }
 
     private function failRegister(array $old, array $errors): never

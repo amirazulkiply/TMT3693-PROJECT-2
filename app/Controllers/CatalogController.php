@@ -19,15 +19,15 @@ final class CatalogController
     public function index(): void
     {
         $filters = [
-            'q'    => $_GET['q'] ?? '',
-            'cat'  => $_GET['cat'] ?? '',
-            'min'  => $_GET['min'] ?? '',
-            'max'  => $_GET['max'] ?? '',
-            'tag'  => $_GET['tag'] ?? '',
-            'sort' => $_GET['sort'] ?? 'newest',
+            'q'    => is_string($_GET['q'] ?? null) ? $_GET['q'] : '',
+            'cat'  => is_string($_GET['cat'] ?? null) ? $_GET['cat'] : '',
+            'min'  => is_string($_GET['min'] ?? null) ? $_GET['min'] : '',
+            'max'  => is_string($_GET['max'] ?? null) ? $_GET['max'] : '',
+            'tag'  => is_string($_GET['tag'] ?? null) ? $_GET['tag'] : '',
+            'sort' => is_string($_GET['sort'] ?? null) ? $_GET['sort'] : 'newest',
         ];
 
-        $page = isset($_GET['page']) && ctype_digit((string)$_GET['page']) && (int)$_GET['page'] > 0
+        $page = is_string($_GET['page'] ?? null) && ctype_digit((string)$_GET['page']) && (int)$_GET['page'] > 0
             ? (int)$_GET['page']
             : 1;
 
@@ -48,7 +48,7 @@ final class CatalogController
     /** GET /product?id=1 - Single craft product detail view */
     public function show(): void
     {
-        $id      = isset($_GET['id']) && ctype_digit((string)$_GET['id']) ? (int)$_GET['id'] : 0;
+        $id      = is_string($_GET['id'] ?? null) && ctype_digit((string)$_GET['id']) ? (int)$_GET['id'] : 0;
         $product = $id > 0 ? $this->searchService->getProductById($id) : null;
 
         if (!$product) {

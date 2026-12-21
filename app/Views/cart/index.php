@@ -9,9 +9,9 @@
     <div class="cart-layout">
       <div class="cart-items">
         <?php foreach ($items as $item): ?>
-          <article class="cart-item" data-cart-row>
+          <article class="cart-item" data-cart-row data-limit="<?= e($item['quantity_limit']) ?>">
             <img
-              src="/assets/img/<?= e($item['image_filename']) ?>"
+              src="<?= productImage($item) ?>"
               alt="<?= e($item['product_name']) ?>"
             >
 
@@ -24,7 +24,7 @@
                 type="button"
                 data-cart-action="decrease"
                 data-cart-item-id="<?= e($item['cart_item_id']) ?>"
-                <?= (int) $item['quantity'] <= 1 ? 'disabled' : '' ?>
+                <?= (int) $item['quantity'] <= 1 || !$item['is_available'] || $item['quantity_limit'] === 0 ? 'disabled' : '' ?>
               >−</button>
 
               <span data-cart-quantity><?= e($item['quantity']) ?></span>
@@ -33,7 +33,7 @@
                 type="button"
                 data-cart-action="increase"
                 data-cart-item-id="<?= e($item['cart_item_id']) ?>"
-                <?= ((int) $item['quantity'] >= (int) $item['stock_qty'] || !(bool) $item['is_available']) ? 'disabled' : '' ?>
+                <?= ((int) $item['quantity'] >= $item['quantity_limit'] || !(bool) $item['is_available']) ? 'disabled' : '' ?>
               >+</button>
 
               <button

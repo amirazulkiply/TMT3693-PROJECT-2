@@ -18,6 +18,7 @@ final class Auth
 
     public static function login(array $user): void
     {
+        (new CartService())->onLogin((int) $user['user_id']);
         Session::regenerate();      // new session ID after login (session fixation defence)
         Csrf::rotate();             // new CSRF token as well
         $_SESSION['uid'] = (int) $user['user_id'];
@@ -71,7 +72,8 @@ final class Auth
         $uri = $_SESSION['intended'] ?? null;
         unset($_SESSION['intended']);
         // accept only "/something": blocks //evil.com, /\evil.com, full URLs and header injection
-        if (is_string($uri) && preg_match('#^/(?![/\\])[^\r\n]*$#', $uri)) {
+        if (is_string($uri) && str_starts_with($uri, '/') && !str_starts_with($uri, '//')
+            && !str_contains($uri, '\\') && !preg_match('/[\x00-\x1f\x7f]/', $uri)) {
             return $uri;
         }
         return null;

@@ -13,7 +13,7 @@
         <p><strong>Order Number:</strong> <?= htmlspecialchars($order['order_number']) ?></p>
         <p><strong>Date:</strong> <?= htmlspecialchars($order['created_at']) ?></p>
         <p><strong>Customer:</strong> <?= htmlspecialchars($order['full_name']) ?> (<?= htmlspecialchars($order['email']) ?>)</p>
-        <p><strong>Delivery Address:</strong> <?= htmlspecialchars($order['delivery_address']) ?></p>
+        <p><strong>Delivery Address:</strong> <?= e($order['delivery_address']) ?>, <?= e($order['postcode']) ?> <?= e($order['city']) ?>, <?= e($order['state']) ?></p>
         <p><strong>Status:</strong> <?= htmlspecialchars($order['order_status']) ?></p>
 
         <table class="admin-table receipt-table">

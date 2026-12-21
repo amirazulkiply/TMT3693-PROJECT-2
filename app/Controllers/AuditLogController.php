@@ -14,7 +14,7 @@ class AuditLogController {
         AuthMiddleware::requireRole('admin');
 
         $pdo = Database::pdo();
-        $filterAction = trim($_GET['action'] ?? '');
+        $filterAction = is_string($_GET['action'] ?? null) ? trim($_GET['action']) : '';
 
         try {
             $sql = "

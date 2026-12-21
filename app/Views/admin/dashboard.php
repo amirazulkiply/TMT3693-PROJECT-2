@@ -2,7 +2,10 @@
 // app/Views/admin/dashboard.php
 ?>
 <div class="admin-wrap">
-    <h1>Admin Dashboard</h1>
+    <div class="admin-header">
+        <h1>Admin Dashboard</h1>
+        <a href="/admin/analytics" class="admin-link">Analytics &rarr;</a>
+    </div>
     <p class="admin-subtitle">KrafBorneo — Sarawak Heritage Craft &amp; Souvenir Store</p>
 
     <div class="kpi-grid">

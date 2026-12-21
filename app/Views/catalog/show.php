@@ -3,7 +3,7 @@
 
   <article class="product-detail-card">
     <div>
-      <img src="/assets/img/<?= e($product['image_filename']) ?>"
+      <img src="<?= productImage($product) ?>"
            alt="<?= e($product['product_name']) ?>"
            class="product-detail-img">
     </div>
@@ -27,10 +27,12 @@
       </p>
 
       <?php if ((int)$product['stock_qty'] > 0): ?>
-        <form class="add-to-cart-form bag-form" action="/api/cart/add" method="POST">
+        <form class="add-to-cart-form bag-form" action="/api/cart/update" method="POST">
+          <?= \App\Core\Csrf::field() ?>
+          <input type="hidden" name="action" value="add">
           <input type="hidden" name="product_id" value="<?= e($product['product_id']) ?>">
           <label for="qty">Quantity:</label>
-          <input id="qty" type="number" name="quantity" value="1" min="1" max="<?= min(10, (int)$product['stock_qty']) ?>">
+          <input id="qty" type="number" name="quantity" value="1" min="1" max="<?= min(\App\Services\RuleValidator::MAX_QTY_PER_SKU, (int)$product['stock_qty']) ?>" required>
           <button type="submit" class="btn btn-add-cart" data-product-id="<?= e($product['product_id']) ?>">Add to Bag</button>
         </form>
       <?php endif; ?>

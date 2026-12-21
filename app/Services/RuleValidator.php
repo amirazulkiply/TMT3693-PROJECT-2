@@ -9,6 +9,14 @@ class RuleValidator
     public const FREE_SHIPPING_THRESHOLD_RM = 350.00;
     public const MAX_QTY_PER_SKU = 10;
 
+    // First matching two-digit postcode prefix wins. Also used by the live estimate.
+    public const SHIPPING_ZONES = [
+        ['from' => 93, 'to' => 98, 'zone' => 'Sarawak', 'rate' => 8.00],
+        ['from' => 87, 'to' => 87, 'zone' => 'Labuan', 'rate' => 18.00],
+        ['from' => 88, 'to' => 91, 'zone' => 'Sabah', 'rate' => 18.00],
+        ['from' => 0, 'to' => 99, 'zone' => 'Peninsular Malaysia', 'rate' => 25.00],
+    ];
+
     /**
      * Calculate shipping cost by Malaysian postcode zone and free-shipping threshold.
      *
@@ -22,22 +30,16 @@ class RuleValidator
         }
 
         $prefix = (int) substr($postcode, 0, 2);
-        if ($prefix >= 93 && $prefix <= 98) {
-            $zone = 'Sarawak';
-            $rate = 8.00;
-        } elseif (($prefix >= 88 && $prefix <= 91) || $prefix === 87) {
-            $zone = $prefix === 87 ? 'Labuan' : 'Sabah';
-            $rate = 18.00;
-        } else {
-            $zone = 'Peninsular Malaysia';
-            $rate = 25.00;
+        foreach (self::SHIPPING_ZONES as $region) {
+            if ($prefix >= $region['from'] && $prefix <= $region['to']) {
+                break;
+            }
         }
-
         $isFree = $subtotalRm > self::FREE_SHIPPING_THRESHOLD_RM;
 
         return [
-            'zone'          => $zone,
-            'shipping_rm'   => $isFree ? 0.00 : $rate,
+            'zone'          => $region['zone'],
+            'shipping_rm'   => $isFree ? 0.00 : $region['rate'],
             'free_shipping' => $isFree,
         ];
     }
@@ -66,7 +68,9 @@ class RuleValidator
                 $errors[] = "Quantity for {$name} must be at least 1.";
             }
 
-            if ($stock <= 0) {
+            if (isset($item['is_available']) && !$item['is_available']) {
+                $errors[] = "{$name} is no longer available.";
+            } elseif ($stock <= 0) {
                 $errors[] = "{$name} is out of stock.";
             } elseif ($qty > $stock) {
                 $errors[] = "Insufficient stock for {$name} ({$stock} available).";
@@ -107,6 +111,10 @@ class RuleValidator
         }
         if ($state === '') {
             $errors[] = 'State is required.';
+        }
+
+        if (mb_strlen($address) > 200 || mb_strlen($city) > 80 || mb_strlen($state) > 60) {
+            $errors[] = 'Please shorten the address (200 characters), city (80) or state (60).';
         }
 
         $allowedPayments = ['S Pay Global', 'FPX', 'Dummy Card'];
