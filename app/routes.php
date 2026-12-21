@@ -3,6 +3,7 @@ declare(strict_types=1);
 
 use App\Controllers\AuthController;
 use App\Controllers\CatalogController;
+use App\Controllers\CheckoutController;
 use App\Controllers\DashboardController;
 use App\Controllers\HomeController;
 use App\Controllers\OrderController;
@@ -11,6 +12,7 @@ use App\Controllers\ProfileController;
 use App\Controllers\AuditLogController;
 use App\Controllers\OrderHistoryController;
 use App\Core\Router;
+use App\Controllers\CartController;
 
 $router = new Router();
 
@@ -18,6 +20,8 @@ $router = new Router();
 $router->get('/',          [HomeController::class, 'index']);
 $router->get('/products',  [CatalogController::class, 'index']);
 $router->get('/product',   [CatalogController::class, 'show']);
+$router->get('/cart', [CartController::class, 'index']);
+$router->post('/api/cart/update', [CartController::class, 'update']);
 $router->get('/register',  [AuthController::class, 'showRegister']);
 $router->post('/register', [AuthController::class, 'register']);
 $router->get('/login',     [AuthController::class, 'showLogin']);
@@ -31,7 +35,9 @@ $router->post('/profile',          [ProfileController::class, 'update']);
 $router->post('/profile/password', [ProfileController::class, 'changePassword']);
 
 // Placeholders owned by other members
-$router->get('/checkout',         [PlaceholderController::class, 'checkout']);
+// Member 4 Routes — Atomic Checkout
+$router->get('/checkout',  [CheckoutController::class, 'index']);
+$router->post('/checkout', [CheckoutController::class, 'store']);
 $router->get('/admin/products',   [PlaceholderController::class, 'adminProducts']);
 $router->post('/admin/products',  [PlaceholderController::class, 'adminProducts']);
 

@@ -1,0 +1,39 @@
+name: Deploy to InfinityFree
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: FTP Deploy
+        uses: SamKirkland/FTP-Deploy-Action@v4.3.5
+        with:
+          server: ${{ secrets.FTP_SERVER }}
+          username: ${{ secrets.FTP_USERNAME }}
+          password: ${{ secrets.FTP_PASSWORD }}
+          server-dir: /htdocs/
+          port: 21
+          protocol: ftp
+          dangerous-clean-slate: false
+          # The action remembers what it uploaded in this file on the server.
+          # The old file (.ftp-deploy-sync-state.json) listed folders that no
+          # longer exist on the host, so every upload into them failed with
+          # "553 Can't open that file: No such file or directory".
+          # A new name makes the next run create every folder and upload every
+          # file again. It deletes nothing, and Config.php stays excluded.
+          # If folders are ever deleted on the host by hand, bump v2 -> v3.
+          state-name: .ftp-deploy-sync-state-v2.json
+          # Setting "exclude" replaces the action's defaults, so they are
+          # repeated here: never upload .git, .github or node_modules.
+          exclude: |
+            **/.git*
+            **/.git*/**
+            **/node_modules/**
+            **/Config.php

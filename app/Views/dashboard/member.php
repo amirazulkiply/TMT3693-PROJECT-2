@@ -12,8 +12,8 @@
     </dl>
     <div class="row-actions">
       <a class="btn" href="/profile">Edit profile</a>
-      <a class="btn btn-secondary" href="/#craft-edit">Explore crafts</a>
+      <a class="btn btn-secondary" href="/member/orders">My orders</a>
+      <a class="btn btn-secondary" href="/products">Explore crafts</a>
     </div>
-    <p class="catalog-note">Order history appears here once Member 7&rsquo;s module is merged.</p>
   </div>
 </section>

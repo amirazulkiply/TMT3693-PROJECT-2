@@ -7,7 +7,7 @@
     <form method="post" action="/profile" class="account-form" data-validate="profile" novalidate>
       <?= Csrf::field() ?>
       <?= field('prof', 'full_name', 'Full name', 'text', 'name', $old, $errors, ['maxlength' => '100']) ?>
-      <?= field('prof', 'contact_no', 'Mobile number', 'tel', 'phone', $old, $errors, ['maxlength' => '15']) ?>
+      <?= field('prof', 'contact_no', 'Mobile number', 'tel', 'phone', $old, $errors, ['autocomplete' => 'tel', 'placeholder' => '012-876 5432', 'maxlength' => '20']) ?>
       <?= field('prof', 'address', 'Delivery address', 'text', 'address', $old, $errors, ['maxlength' => '200']) ?>
       <div class="grid3">
         <?= field('prof', 'postcode', 'Postcode', 'text', 'postcode', $old, $errors, ['inputmode' => 'numeric', 'maxlength' => '5']) ?>

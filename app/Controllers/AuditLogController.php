@@ -6,16 +6,12 @@ namespace App\Controllers;
 use PDO;
 use Exception;
 use App\Core\Database;
-use App\Services\Auth;
+use App\Middleware\AuthMiddleware;
 
 class AuditLogController {
 
     public function index() {
-        $user = Auth::user();
-        if (!$user || ($user['role'] ?? '') !== 'admin') {
-            http_response_code(403);
-            die("Unauthorized access. Admin only.");
-        }
+        AuthMiddleware::requireRole('admin');
 
         $pdo = Database::pdo();
         $filterAction = trim($_GET['action'] ?? '');
