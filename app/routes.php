@@ -11,6 +11,7 @@ use App\Controllers\PlaceholderController;
 use App\Controllers\ProfileController;
 use App\Controllers\AuditLogController;
 use App\Controllers\OrderHistoryController;
+use App\Controllers\AdminItemController;
 use App\Core\Router;
 use App\Controllers\CartController;
 
@@ -34,12 +35,13 @@ $router->get('/profile',           [ProfileController::class, 'edit']);
 $router->post('/profile',          [ProfileController::class, 'update']);
 $router->post('/profile/password', [ProfileController::class, 'changePassword']);
 
-// Placeholders owned by other members
 // Member 4 Routes — Atomic Checkout
 $router->get('/checkout',  [CheckoutController::class, 'index']);
 $router->post('/checkout', [CheckoutController::class, 'store']);
-$router->get('/admin/products',   [PlaceholderController::class, 'adminProducts']);
-$router->post('/admin/products',  [PlaceholderController::class, 'adminProducts']);
+
+// Member 5 Routes — Admin Product CRUD & Audit Log
+$router->get('/admin/products',       [AdminItemController::class, 'index']);
+$router->post('/admin/products/save', [AdminItemController::class, 'save']);
 
 // Member 7 Routes — Admin Dashboard & Order Management
 $router->get('/admin',                [OrderController::class, 'adminDashboard']);
