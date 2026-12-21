@@ -70,7 +70,7 @@
     var message = rules[rule](input.value, form);
     var box = input.closest('.field');
     var out = box ? box.querySelector('.error') : null;
-    if (out) out.textContent = message;
+    if (out) out.textContent = message;          // textContent, never innerHTML: no XSS
     if (message) { input.setAttribute('aria-invalid', 'true'); } else { input.removeAttribute('aria-invalid'); }
     return message === '';
   }
@@ -107,7 +107,7 @@
 
     if (!form.hasAttribute('data-ajax-login')) {
       form.addEventListener('submit', function (ev) {
-        if (!checkForm(form)) ev.preventDefault();
+        if (!checkForm(form)) ev.preventDefault();   // stop the request when the browser can already see a problem
       });
     }
   });
@@ -124,7 +124,7 @@
       if (dlg && typeof dlg.showModal === 'function') {
         dlg.showModal();
       } else {
-        window.location.href = '/login';
+        window.location.href = '/login';          // very old browsers: use the normal login page
       }
     });
   });
@@ -148,7 +148,7 @@
 
       fetch('/login', {
         method: 'POST',
-        body: new FormData(loginForm),
+        body: new FormData(loginForm),             // includes csrf_token; the header below is a second copy
         headers: { 'X-CSRF-Token': csrfToken(), 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
         credentials: 'same-origin'
       })
@@ -157,7 +157,7 @@
         })
         .then(function (r) {
           if (r.data && r.data.ok) {
-            window.location.href = r.data.redirect || '/dashboard';
+            window.location.href = r.data.redirect || '/dashboard';   // DOM/page changes only after the server says OK
           } else {
             formError.textContent = (r.data && r.data.message) || 'Login failed. Please try again.';
             button.disabled = false;

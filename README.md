@@ -46,11 +46,13 @@ A mock online store selling authentic Sarawak crafts (Pua Kumbu textiles, ethnic
 ### Run Locally & Verify (XAMPP / PHP 8.2+)
 
 1. Start **MySQL** in XAMPP Control Panel.
-2. Copy `.env.example` to `.env` (default XAMPP credentials: `root`, empty password).
-3. Create Member 1 tables (`users` & `login_attempts`):
+2. Copy `.env.example` to `.env` (default XAMPP credentials: `root`, empty password, `DB_NAME=krafborneo`).
+3. Create all 12 tables (users, login_attempts, categories, products, tags, product_tags, carts, cart_items, orders, order_items, audit_logs, email_notifications) and load the 20-product catalogue:
    ```powershell
-   Get-Content database\01_users_auth.sql -Raw | C:\xampp\mysql\bin\mysql.exe -u root
+   Get-Content database\schema.sql -Raw | C:\xampp\mysql\bin\mysql.exe -u root
+   Get-Content database\02_catalog_seed.sql -Raw | C:\xampp\mysql\bin\mysql.exe -u root
    ```
+   Both files are safe to run again. `schema.sql` is the single source of truth; the numbered files (`01_users_auth.sql`, `04_orders_checkout.sql`, `02_email_notifications.sql`) create the same tables with the same column types for members who set up module by module.
 4. Seed the two lecturer test accounts:
    ```powershell
    C:\xampp\php\php.exe database\seed_users.php

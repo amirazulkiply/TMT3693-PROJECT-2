@@ -1,7 +1,7 @@
-USE krafborneo_db;
+USE krafborneo;
 
 -- Seed 5 Sarawak Craft Categories
-INSERT INTO categories (category_id, category_name, slug, description, is_active) VALUES
+INSERT IGNORE INTO categories (category_id, category_name, slug, description, is_active) VALUES
 (1, 'Heritage Textiles (Pua Kumbu & Songket)', 'heritage-textiles', 'Traditional handwoven Iban Pua Kumbu and Sarawak gold-thread Songket textiles.', TRUE),
 (2, 'Ethnic Beadwork (Manik Sarawak)', 'ethnic-beadwork', 'Intricate handcrafted glass and ceramic beadwork by Bidayuh and Orang Ulu artisans.', TRUE),
 (3, 'Rattan, Bemban & Pandanus Weavings', 'rattan-weavings', 'Eco-friendly handwoven baskets, mats, and accessories from Penan and rural weavers.', TRUE),
@@ -9,7 +9,7 @@ INSERT INTO categories (category_id, category_name, slug, description, is_active
 (5, 'Sarawak Pottery & Artisan Souvenirs', 'pottery-souvenirs', 'Traditional Sarawak ethnic motif ceramics, miniature Sape keepsakes, and gift sets.', TRUE);
 
 -- Seed 20 Sarawak Craft Products
-INSERT INTO products (product_id, category_id, product_name, description, price_rm, stock_qty, image_filename, is_available) VALUES
+INSERT IGNORE INTO products (product_id, category_id, product_name, description, price_rm, stock_qty, image_filename, is_available) VALUES
 (1, 1, 'Iban Pua Kumbu Table Runner', 'Handwoven cotton Pua Kumbu table runner dyed with natural forest roots and traditional Iban motifs.', 189.90, 12, 'pua-kumbu-01.webp', TRUE),
 (2, 1, 'Handwoven Cotton Pua Kumbu Wall Tapestry', 'Ceremonial-grade handspun Pua Kumbu tapestry crafted by master weavers in Kapit, Sarawak.', 420.00, 5, 'pua-kumbu-02.webp', TRUE),
 (3, 1, 'Sarawak Gold-Thread Songket Shawl', 'Fine Kuching Songket shawl woven with shimmering metallic gold thread in traditional floral patterns.', 280.00, 8, 'songket-shawl-03.webp', TRUE),
@@ -32,7 +32,7 @@ INSERT INTO products (product_id, category_id, product_name, description, price_
 (20, 5, 'Sarawak Heritage Corporate Gift Box', 'Curated presentation box containing a mini Sape keepsake, beaded bookmark, and Belian coasters.', 260.00, 10, 'corporate-gift-20.webp', TRUE);
 
 -- Seed Cultural & Material Tags
-INSERT INTO tags (tag_id, tag_name) VALUES
+INSERT IGNORE INTO tags (tag_id, tag_name) VALUES
 (1, 'Iban Heritage'),
 (2, 'Orang Ulu Art'),
 (3, 'Eco-Friendly'),
@@ -41,7 +41,7 @@ INSERT INTO tags (tag_id, tag_name) VALUES
 (6, 'Kuching Crafted');
 
 -- Link Products to Tags (M:N)
-INSERT INTO product_tags (product_id, tag_id) VALUES
+INSERT IGNORE INTO product_tags (product_id, tag_id) VALUES
 (1, 1), (1, 5),
 (2, 1), (2, 4), (2, 5),
 (3, 4), (3, 6),

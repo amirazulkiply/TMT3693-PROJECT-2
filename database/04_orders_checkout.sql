@@ -1,3 +1,7 @@
+-- KrafBorneo - Member 4 orders & order_items (also created by database/schema.sql).
+-- Needs users (01_users_auth.sql) and products (schema.sql) first.
+USE krafborneo;
+
 CREATE TABLE IF NOT EXISTS orders (
     order_id INT UNSIGNED AUTO_INCREMENT PRIMARY KEY,
     user_id INT UNSIGNED NOT NULL,
@@ -21,6 +25,7 @@ CREATE TABLE IF NOT EXISTS orders (
     state VARCHAR(60) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    KEY idx_orders_user_status (user_id, order_status),
     CONSTRAINT fk_orders_user
         FOREIGN KEY (user_id) REFERENCES users (user_id)
         ON UPDATE CASCADE ON DELETE RESTRICT
@@ -34,6 +39,7 @@ CREATE TABLE IF NOT EXISTS order_items (
     unit_price_snapshot DECIMAL(10, 2) NOT NULL,
     line_total_rm DECIMAL(10, 2) NOT NULL,
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    KEY idx_order_items_order (order_id),
     CONSTRAINT fk_order_items_order
         FOREIGN KEY (order_id) REFERENCES orders (order_id)
         ON UPDATE CASCADE ON DELETE CASCADE,
@@ -42,5 +48,3 @@ CREATE TABLE IF NOT EXISTS order_items (
         ON UPDATE CASCADE ON DELETE RESTRICT
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
-CREATE INDEX idx_orders_user_status ON orders (user_id, order_status);
-CREATE INDEX idx_order_items_order ON order_items (order_id);

@@ -366,6 +366,8 @@ dialog.login-modal::backdrop { background: rgba(20, 33, 28, .45); }
 .receipt-actions { text-align: center; margin-top: 24px; }
 .receipt-actions button { padding: 10px 20px; background: #1c3f34; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
 .email-log { border: 1px solid #ddd; padding: 12px; margin-bottom: 10px; font-size: 13px; border-radius: 4px; }
+.receipt-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+.receipt-divider { margin: 30px 0; border: none; border-top: 1px solid #eee; }
 
 .receipt-btn {
     display: inline-block;
