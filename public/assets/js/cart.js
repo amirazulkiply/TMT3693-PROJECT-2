@@ -24,6 +24,15 @@
       return;
     }
 
+    var form = button.closest('.add-to-cart-form');
+    var quantityField = form ? form.querySelector('[name=quantity]') : null;
+    var quantity = quantityField ? Number(quantityField.value) : 1;
+
+    if (!Number.isInteger(quantity) || quantity < 1) {
+      showMessage(button, 'Choose a valid quantity.');
+      return;
+    }
+
     button.disabled = true;
     showMessage(button, 'Adding…');
 
@@ -40,7 +49,7 @@
         body: JSON.stringify({
           action: 'add',
           product_id: productId,
-          quantity: 1
+          quantity: quantity
         })
       });
 
@@ -66,9 +75,18 @@
   document.addEventListener('click', function (event) {
     var button = event.target.closest('.btn-add-cart');
 
-    if (button) {
+    if (button && !button.closest('.add-to-cart-form')) {
       addToCart(button);
     }
+  });
+
+  document.addEventListener('submit', function (event) {
+    var form = event.target.closest('.add-to-cart-form');
+    if (!form) return;
+
+    event.preventDefault();
+    var button = event.submitter || form.querySelector('.btn-add-cart');
+    if (button) addToCart(button);
   });
     async function changeCart(button) {
     var row = button.closest('[data-cart-row]');
@@ -161,7 +179,9 @@
               !Boolean(Number(updatedItem.is_available));
           }
 
-          keepDisabled = button.disabled;
+          keepDisabled = action === 'increase'
+            ? increaseButton.disabled
+            : (action === 'decrease' && decreaseButton ? decreaseButton.disabled : false);
           
         }
       }

@@ -27,7 +27,7 @@
       </p>
 
       <?php if ((int)$product['stock_qty'] > 0): ?>
-        <form class="add-to-cart-form bag-form" action="/api/cart/add" method="POST">
+        <form class="add-to-cart-form bag-form" action="/api/cart/update" method="POST">
           <input type="hidden" name="product_id" value="<?= e($product['product_id']) ?>">
           <label for="qty">Quantity:</label>
           <input id="qty" type="number" name="quantity" value="1" min="1" max="<?= min(10, (int)$product['stock_qty']) ?>">

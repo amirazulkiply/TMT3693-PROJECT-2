@@ -88,12 +88,12 @@ final class CartController
             $subtotalCents = 0;
             $itemCount = 0;
 
-            $_SESSION['cart_count'] = $itemCount;
-
             foreach ($items as $item) {
                 $subtotalCents += (int) round((float) $item['line_total_rm'] * 100);
                 $itemCount += (int) $item['quantity'];
             }
+
+            $_SESSION['cart_count'] = $itemCount;
 
             Response::json([
                 'ok' => true,
