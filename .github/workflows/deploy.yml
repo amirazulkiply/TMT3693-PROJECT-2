@@ -22,3 +22,5 @@ jobs:
           port: 21
           protocol: ftp
           dangerous-clean-slate: false
+          exclude: |
+            **/Config.php
