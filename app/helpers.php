@@ -18,8 +18,11 @@ function asset(string $path): string
     $version = is_file($file) ? '?v=' . filemtime($file) : '';
     // Some shared hosts keep a second, stale /assets folder next to /public.
     // Link directly to the deployed files when the whole project is the web root.
+    // Either sign is enough: the rewrite to public/index.php, or the document root itself.
     $root = $_SERVER['DOCUMENT_ROOT'] ?? '';
-    $prefix = $root !== '' && realpath($root) === dirname(__DIR__) ? '/public' : '';
+    $viaRoot = str_starts_with((string) ($_SERVER['SCRIPT_NAME'] ?? ''), '/public/')
+        || ($root !== '' && realpath($root) === dirname(__DIR__));
+    $prefix = $viaRoot ? '/public' : '';
     return e($prefix . $path . $version);
 }
 

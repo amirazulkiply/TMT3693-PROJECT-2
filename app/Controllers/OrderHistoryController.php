@@ -6,6 +6,7 @@ namespace App\Controllers;
 use PDO;
 use Exception;
 use App\Core\Database;
+use App\Core\Response;
 use App\Core\View;
 use App\Middleware\AuthMiddleware;
 
@@ -64,8 +65,7 @@ class OrderHistoryController {
             $order = $stmt->fetch(PDO::FETCH_ASSOC);
 
             if (!$order) {
-                http_response_code(403);
-                die("Order not found or unauthorized access.");
+                Response::error(403, 'Order not found or unauthorized access.');
             }
 
             $itemStmt = $this->pdo->prepare("
@@ -91,13 +91,12 @@ class OrderHistoryController {
                 // Table missing or not migrated yet: continue without email log
             }
 
-            $title = "Receipt - KrafBorneo";
-            View::render('receipt', compact('title', 'order', 'items', 'notifications'));
-
         } catch (Exception $e) {
             error_log($e->getMessage());
-            http_response_code(500);
-            die("Unable to load receipt. Please try again later.");
+            Response::error(500, 'Unable to load receipt. Please try again later.');
         }
+
+        $title = "Receipt - KrafBorneo";
+        View::render('receipt', compact('title', 'order', 'items', 'notifications'));
     }
 }

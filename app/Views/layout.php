@@ -13,6 +13,7 @@ $path = Request::path();
   <meta name="csrf-token" content="<?= e(Csrf::token()) ?>">
   <meta name="theme-color" content="#1c3f34">
   <title><?= e($title) ?></title>
+  <link rel="icon" type="image/svg+xml" href="<?= asset('/assets/img/favicon.svg') ?>">
   <?php if ($path === '/admin/products'): ?>
     <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css">
     <link rel="stylesheet" href="<?= asset('/assets/css/admin-products.css') ?>">
@@ -21,6 +22,9 @@ $path = Request::path();
   <link rel="stylesheet" href="<?= asset('/assets/css/style.css') ?>">
   <link rel="stylesheet" href="<?= asset('/assets/css/catalog.css') ?>">
   <link rel="stylesheet" href="<?= asset('/assets/css/cart.css') ?>">
+  <?php if ($path === '/checkout'): ?>
+    <link rel="stylesheet" href="<?= asset('/assets/css/checkout.css') ?>">
+  <?php endif; ?>
   <?php if ($path === '/admin/analytics'): ?>
     <link rel="stylesheet" href="<?= asset('/assets/css/analytics.css') ?>">
   <?php endif; ?>

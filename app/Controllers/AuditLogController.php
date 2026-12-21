@@ -6,6 +6,8 @@ namespace App\Controllers;
 use PDO;
 use Exception;
 use App\Core\Database;
+use App\Core\Response;
+use App\Core\View;
 use App\Middleware\AuthMiddleware;
 
 class AuditLogController {
@@ -34,16 +36,13 @@ class AuditLogController {
             $stmt->execute();
             $logs = $stmt->fetchAll(PDO::FETCH_ASSOC);
 
-            $title = "Audit Trail - KrafBorneo";
-            ob_start();
-            require __DIR__ . '/../Views/admin/audit_explorer.php';
-            $content = ob_get_clean();
-            require __DIR__ . '/../Views/layout.php';
-
         } catch (Exception $e) {
             error_log($e->getMessage());
-            http_response_code(500);
-            die("Unable to load audit logs. Please try again later.");
+            Response::error(500, 'Unable to load audit logs. Please try again later.');
         }
+
+        // The shared renderer also shows pending flash messages, like every other page.
+        $title = "Audit Trail - KrafBorneo";
+        View::render('admin/audit_explorer', compact('title', 'logs', 'filterAction'));
     }
 }

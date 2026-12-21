@@ -52,7 +52,7 @@
                             </div>
                         </td>
                         <td><?= htmlspecialchars($p['category_name']) ?></td>
-                        <td class="fw-semibold">RM <?= number_format((float)$p['price_rm'], 2) ?></td>
+                        <td class="fw-semibold text-nowrap">RM <?= number_format((float)$p['price_rm'], 2) ?></td>
                         <td>
                             <?php if ((int)$p['stock_qty'] <= 5): ?>
                                 <span class="badge bg-warning text-dark"><?= (int)$p['stock_qty'] ?> (Low)</span>
