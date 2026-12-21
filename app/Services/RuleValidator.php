@@ -24,16 +24,13 @@ class RuleValidator
         $prefix = (int) substr($postcode, 0, 2);
         if ($prefix >= 93 && $prefix <= 98) {
             $zone = 'Sarawak';
-            $rate = 10.00;
-        } elseif ($prefix >= 88 && $prefix <= 91) {
-            $zone = 'Sabah';
-            $rate = 15.00;
-        } elseif ($prefix === 87) {
-            $zone = 'Labuan';
-            $rate = 15.00;
+            $rate = 8.00;
+        } elseif (($prefix >= 88 && $prefix <= 91) || $prefix === 87) {
+            $zone = $prefix === 87 ? 'Labuan' : 'Sabah';
+            $rate = 18.00;
         } else {
             $zone = 'Peninsular Malaysia';
-            $rate = 18.00;
+            $rate = 25.00;
         }
 
         $isFree = $subtotalRm > self::FREE_SHIPPING_THRESHOLD_RM;
@@ -97,9 +94,9 @@ class RuleValidator
         $postcode = trim((string) ($input['postcode'] ?? ''));
         $city     = trim((string) ($input['city'] ?? ''));
         $state    = trim((string) ($input['state'] ?? ''));
-        $payment  = (string) ($input['payment_method'] ?? '');
+        $payment  = trim((string) ($input['payment_method'] ?? ''));
 
-        if ($address === '' || strlen($address) < 5) {
+        if ($address === '' || mb_strlen($address) < 5) {
             $errors[] = 'Delivery address is required and must be at least 5 characters.';
         }
         if (!preg_match('/^\d{5}$/', $postcode)) {
@@ -129,8 +126,6 @@ class RuleValidator
      */
     public static function validateLecturerRules(array $input, array $items, float $subtotalRm): array
     {
-        $errors = [];
-        // TODO: Add lecturer-announced rules here.
-        return $errors;
+        return [];
     }
 }
