@@ -9,6 +9,7 @@ use App\Controllers\OrderController;
 use App\Controllers\PlaceholderController;
 use App\Controllers\ProfileController;
 use App\Core\Router;
+use App\Controllers\CartController;
 
 $router = new Router();
 
@@ -16,6 +17,8 @@ $router = new Router();
 $router->get('/',          [HomeController::class, 'index']);
 $router->get('/products',  [CatalogController::class, 'index']);
 $router->get('/product',   [CatalogController::class, 'show']);
+$router->get('/cart', [CartController::class, 'index']);
+$router->post('/api/cart/update', [CartController::class, 'update']);
 $router->get('/register',  [AuthController::class, 'showRegister']);
 $router->post('/register', [AuthController::class, 'register']);
 $router->get('/login',     [AuthController::class, 'showLogin']);
