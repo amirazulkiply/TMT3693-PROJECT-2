@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="en-MY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1c3f34">
+  <title>Checkout · KrafBorneo</title>
+  <link rel="stylesheet" href="./assets/css/krafborneo.css">
+  <script src="./assets/js/storefront.js" defer></script>
+</head>
+<body data-page="checkout">
+<a href="#main" class="skip-link">Skip to content</a>
+
+<div class="proto-bar">
+  <div class="container proto-bar-inner">
+    <span>KrafBorneo Prototype · Role: <strong id="proto-role-label">Member</strong></span>
+    <div class="proto-bar-controls">
+      <button type="button" class="proto-btn" data-set-role="guest">Guest</button>
+      <button type="button" class="proto-btn" data-set-role="member">Member</button>
+      <button type="button" class="proto-btn" data-set-role="admin">Admin</button>
+    </div>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container masthead">
+    <a href="./index.html" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
+    <nav class="primary-nav" aria-label="Main navigation" id="shop-nav">
+      <a href="./index.html">Home</a>
+      <a href="./catalog.html">Shop crafts</a>
+      <a href="./index.html#our-story">Our story</a>
+      <a href="./admin.html" data-admin-nav-link hidden>Admin</a>
+    </nav>
+    <div class="header-actions">
+      <a href="./catalog.html#search" class="header-control search-link" aria-label="Search the catalogue"><span class="icon-search" aria-hidden="true"></span></a>
+      <span id="header-account-slot"><a href="./login.html" class="header-control login-link"><i class="icon-person" aria-hidden="true"></i><span class="control-label">Sign in</span></a></span>
+      <a class="header-control bag-link" href="./cart.html" data-open-drawer aria-label="Shopping bag"><i class="icon-bag" aria-hidden="true"></i><span class="control-label">Bag</span><span class="bag-count" data-cart-count>0</span></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="shop-nav" aria-label="Open navigation"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <div class="container page-shell commerce-page" id="checkout-root">
+    <a href="./cart.html" class="back-link">← Your bag</a>
+    <h1 class="page-heading">Checkout</h1>
+    <p id="co-error" class="cart-error" role="alert" hidden></p>
+
+    <div id="co-guest-box" class="panel checkout-card" hidden>
+      <h2>Sign in to check out</h2>
+      <p>Public visitors are redirected to sign in before placing an order. Your bag carries over automatically.</p>
+      <div class="row-actions">
+        <a class="btn" href="./login.html">Sign in</a>
+        <a class="btn btn-secondary" href="./register.html">Create an account</a>
+      </div>
+    </div>
+
+    <div id="co-empty-box" class="panel checkout-card" hidden>
+      <h2>Your bag is empty</h2>
+      <a class="btn" href="./catalog.html">Explore the collection</a>
+    </div>
+
+    <div id="co-grid" class="purchase-grid">
+      <section class="checkout-details">
+        <div class="panel checkout-card">
+          <h2>Deliver to</h2>
+          <p id="co-deliver-address"></p>
+          <a href="./profile.html">Edit delivery details</a>
+        </div>
+
+        <form id="checkout-pay-form" class="panel checkout-card">
+          <h2>Simulated payment</h2>
+          <p>This demonstration uses dummy payments. No money is charged.</p>
+          <label class="field">Payment method
+            <select name="method">
+              <option value="FPX">FPX</option>
+              <option value="S Pay Global">S Pay Global</option>
+            </select>
+          </label>
+          <label class="field">Payment result
+            <select name="payment">
+              <option value="approve">Approve payment</option>
+              <option value="decline">Decline payment (Test rollback)</option>
+              <option value="pending">Leave payment pending</option>
+            </select>
+          </label>
+          <button type="submit" class="btn">Place mock order</button>
+        </form>
+      </section>
+
+      <aside class="order-summary panel">
+        <h2>Order summary</h2>
+        <ul class="receipt-lines" id="co-lines"></ul>
+        <dl class="money-list">
+          <div><dt>Subtotal</dt><dd id="co-subtotal">RM 0.00</dd></div>
+          <div><dt>Delivery</dt><dd id="co-shipping">RM 8.00</dd></div>
+          <div class="total"><dt>Total</dt><dd id="co-total">RM 0.00</dd></div>
+        </dl>
+        <p>Delivery for orders up to RM 350.00 costs RM 8.00 within Sarawak, RM 18.00 to Sabah or Labuan, and RM 25.00 to Peninsular Malaysia. Orders above RM 350.00 ship free.</p>
+      </aside>
+    </div>
+  </div>
+</main>
+
+<dialog class="bag-drawer" aria-labelledby="drawer-title" data-cart-drawer>
+  <div class="drawer-header"><h2 id="drawer-title">Your bag</h2><button type="button" data-close-drawer aria-label="Close bag">×</button></div>
+  <p data-drawer-status role="status">Your bag is empty.</p>
+  <ul data-drawer-lines></ul>
+  <div data-drawer-summary hidden>
+    <p class="drawer-subtotal"><span>Subtotal</span><strong data-drawer-total></strong></p>
+    <a class="btn" href="./cart.html">View and edit bag</a>
+    <a class="btn btn-secondary" href="./checkout.html">Checkout</a>
+  </div>
+  <a href="./catalog.html" data-drawer-browse hidden>Explore the collection</a>
+</dialog>
+<div class="cart-toast" data-cart-feedback role="status" aria-live="polite" hidden></div>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <a href="./index.html" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
+    <span>Sarawak, Malaysia</span>
+    <nav aria-label="Footer navigation">
+      <a href="./catalog.html">Shop crafts</a>
+      <a href="./cart.html">Shopping bag</a>
+      <a href="./profile.html">My account</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

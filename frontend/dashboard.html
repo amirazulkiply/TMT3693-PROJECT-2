@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="en-MY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1c3f34">
+  <title>My dashboard · KrafBorneo</title>
+  <link rel="stylesheet" href="./assets/css/krafborneo.css">
+  <script src="./assets/js/storefront.js" defer></script>
+</head>
+<body data-page="dashboard">
+<a href="#main" class="skip-link">Skip to content</a>
+
+<div class="proto-bar">
+  <div class="container proto-bar-inner">
+    <span>KrafBorneo Prototype · Role: <strong id="proto-role-label">Member</strong></span>
+    <div class="proto-bar-controls">
+      <button type="button" class="proto-btn" data-set-role="guest">Guest</button>
+      <button type="button" class="proto-btn" data-set-role="member">Member</button>
+      <button type="button" class="proto-btn" data-set-role="admin">Admin</button>
+    </div>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container masthead">
+    <a href="./index.html" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
+    <nav class="primary-nav" aria-label="Main navigation" id="shop-nav">
+      <a href="./index.html">Home</a>
+      <a href="./catalog.html">Shop crafts</a>
+      <a href="./index.html#our-story">Our story</a>
+      <a href="./admin.html" data-admin-nav-link hidden>Admin</a>
+    </nav>
+    <div class="header-actions">
+      <a href="./catalog.html#search" class="header-control search-link" aria-label="Search the catalogue"><span class="icon-search" aria-hidden="true"></span></a>
+      <span id="header-account-slot"><a href="./login.html" class="header-control login-link"><i class="icon-person" aria-hidden="true"></i><span class="control-label">Sign in</span></a></span>
+      <a class="header-control bag-link" href="./cart.html" data-open-drawer aria-label="Shopping bag"><i class="icon-bag" aria-hidden="true"></i><span class="control-label">Bag</span><span class="bag-count" data-cart-count>0</span></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="shop-nav" aria-label="Open navigation"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section class="container account-page">
+    <div id="dash-guard" class="account-card compact center-text" hidden>
+      <p class="error-code">302</p>
+      <h1>Sign in required</h1>
+      <p class="muted">Protected by server-side authentication middleware. Sign in or switch to Member in the top bar.</p>
+      <p><a class="btn" href="./login.html">Sign in</a></p>
+    </div>
+
+    <div id="dash-card" class="account-card">
+      <p class="kicker"><span class="tiny-line"></span>Member account</p>
+      <h1 id="dash-name">Hello, Siti Aminah binti Ali</h1>
+      <p class="muted">Your verified contact and delivery details for KrafBorneo orders.</p>
+      <dl class="details-list" id="dash-details"></dl>
+      <div class="row-actions">
+        <a class="btn" href="./profile.html">Edit profile</a>
+        <a class="btn btn-secondary" href="./orders.html">My orders</a>
+        <a class="btn btn-secondary" href="./catalog.html">Shop crafts</a>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog class="bag-drawer" aria-labelledby="drawer-title" data-cart-drawer>
+  <div class="drawer-header"><h2 id="drawer-title">Your bag</h2><button type="button" data-close-drawer aria-label="Close bag">×</button></div>
+  <p data-drawer-status role="status">Your bag is empty.</p>
+  <ul data-drawer-lines></ul>
+  <div data-drawer-summary hidden>
+    <p class="drawer-subtotal"><span>Subtotal</span><strong data-drawer-total></strong></p>
+    <a class="btn" href="./cart.html">View and edit bag</a>
+    <a class="btn btn-secondary" href="./checkout.html">Checkout</a>
+  </div>
+  <a href="./catalog.html" data-drawer-browse hidden>Explore the collection</a>
+</dialog>
+<div class="cart-toast" data-cart-feedback role="status" aria-live="polite" hidden></div>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <a href="./index.html" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
+    <span>Sarawak, Malaysia</span>
+    <nav aria-label="Footer navigation">
+      <a href="./catalog.html">Shop crafts</a>
+      <a href="./cart.html">Shopping bag</a>
+      <a href="./profile.html">My account</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>

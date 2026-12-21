@@ -192,4 +192,13 @@
       }
     });
   }
+
+  // ---- Member 7: Print Receipt button (CSP-safe external listener) ---------------------------
+  var printBtn = document.getElementById('print-receipt-btn');
+  if (printBtn) {
+    printBtn.addEventListener('click', function (e) {
+      e.preventDefault();
+      window.print();
+    });
+  }
 })();

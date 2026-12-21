@@ -15,6 +15,7 @@ $path = Request::path();
   <title><?= e($title) ?></title>
   <link rel="stylesheet" href="/assets/fonts/fonts.css">
   <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="/assets/css/catalog.css">
   <script src="/assets/js/auth.js" defer></script>
 </head>
 <body>
@@ -25,23 +26,29 @@ $path = Request::path();
     <a href="/" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
     <nav class="primary-nav" aria-label="Main navigation" id="shop-nav">
       <a href="/"<?= $path === '/' ? ' aria-current="page"' : '' ?>>Home</a>
+      <a href="/products"<?= str_starts_with($path, '/products') || str_starts_with($path, '/product') ? ' aria-current="page"' : '' ?>>Shop crafts</a>
       <a href="/#our-story">Our story</a>
       <?php if ($user): ?>
-        <a href="/dashboard"<?= $path === '/dashboard' ? ' aria-current="page"' : '' ?>>Dashboard</a>
-        <a href="/profile"<?= $path === '/profile' ? ' aria-current="page"' : '' ?>>My profile</a>
-        <?php if ($user['role'] === 'admin'): ?>
-          <a href="/admin"<?= str_starts_with($path, '/admin') ? ' aria-current="page"' : '' ?>>Admin</a>
-        <?php endif; ?>
+        <a href="/member/orders"<?= str_starts_with($path, '/member/orders') ? ' aria-current="page"' : '' ?>>My Orders</a>
+      <?php endif; ?>
+      <?php if ($user && $user['role'] === 'admin'): ?>
+        <a href="/admin"<?= str_starts_with($path, '/admin') ? ' aria-current="page"' : '' ?>>Admin</a>
       <?php endif; ?>
     </nav>
     <div class="header-actions">
+      <a href="/products" class="header-control search-link" aria-label="Search and filter crafts"><span class="icon-search" aria-hidden="true"></span></a>
       <?php if ($user): ?>
         <details class="account-menu">
           <summary class="header-control" aria-label="Account menu"><i class="icon-person" aria-hidden="true"></i><span class="control-label">Account</span></summary>
           <div class="account-drop">
             <a href="/dashboard">My dashboard</a>
+            <a href="/member/orders">My orders</a>
             <a href="/profile">My profile</a>
-            <?php if ($user['role'] === 'admin'): ?><a href="/admin">Admin area</a><?php endif; ?>
+            <?php if ($user['role'] === 'admin'): ?>
+              <a href="/admin">Admin area</a>
+              <a href="/admin/orders">Manage orders</a>
+              <a href="/admin/audit-logs">Audit trail</a>
+            <?php endif; ?>
             <form method="post" action="/logout">
               <?= Csrf::field() ?>
               <button type="submit">Sign out</button>
@@ -52,6 +59,7 @@ $path = Request::path();
         <button type="button" class="header-control link-reset" data-open="login-dialog" aria-label="Sign in"><i class="icon-person" aria-hidden="true"></i><span class="control-label">Sign in</span></button>
         <a href="/register" class="header-control"<?= $path === '/register' ? ' aria-current="page"' : '' ?>><span class="control-label">Register</span></a>
       <?php endif; ?>
+      <a class="header-control bag-link" href="/checkout" aria-label="Shopping bag"><i class="icon-bag" aria-hidden="true"></i><span class="control-label">Bag</span><span class="bag-count">0</span></a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="shop-nav" aria-label="Open navigation"><span></span></button>
     </div>
   </div>
@@ -74,9 +82,14 @@ $path = Request::path();
     <a href="/" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
     <span>Sarawak, Malaysia</span>
     <nav aria-label="Footer navigation">
-      <a href="/">Home</a>
-      <a href="/#our-story">Our story</a>
-      <a href="<?= $user ? '/profile' : '/login' ?>">My account</a>
+      <a href="/products">Shop crafts</a>
+      <a href="/checkout">Shopping bag</a>
+      <?php if ($user): ?>
+        <a href="/member/orders">My orders</a>
+        <a href="/profile">My account</a>
+      <?php else: ?>
+        <a href="/login">My account</a>
+      <?php endif; ?>
     </nav>
   </div>
 </footer>
@@ -85,7 +98,7 @@ $path = Request::path();
 <dialog id="login-dialog" class="login-modal" aria-labelledby="login-dialog-title">
   <form method="post" action="/login" id="login-dialog-form" class="account-form" data-validate="login" data-ajax-login novalidate>
     <h2 id="login-dialog-title">Sign in</h2>
-    <p class="muted">Access your KrafBorneo account and saved delivery details.</p>
+    <p class="muted">Access your KrafBorneo account and orders.</p>
     <?= Csrf::field() ?>
     <?= field('dlg', 'email', 'Email address', 'email', 'email', [], [], ['autocomplete' => 'email', 'maxlength' => '100']) ?>
     <?= field('dlg', 'password', 'Password', 'password', 'required', [], [], ['autocomplete' => 'current-password', 'maxlength' => '64']) ?>

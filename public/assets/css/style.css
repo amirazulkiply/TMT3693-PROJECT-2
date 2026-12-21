@@ -309,3 +309,113 @@ dialog.login-modal::backdrop { background: rgba(20, 33, 28, .45); }
 .center-text { text-align: center; }
 .section-divider { margin-top: 2rem; padding-top: 1.75rem; border-top: 1px solid var(--line); }
 .catalog-note { margin-top: 1.75rem; font-size: .92rem; color: var(--muted); }
+
+/* ===== Member 7 Admin / Orders / Receipt Styles ===== */
+.admin-wrap { max-width: 1100px; margin: 30px auto; padding: 0 20px 60px; font-family: Arial, sans-serif; }
+.admin-wrap h1 { color: #1c3f34; font-family: Georgia, serif; margin-bottom: 4px; }
+.admin-subtitle { color: #666; font-size: 14px; margin-bottom: 24px; }
+.admin-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 20px; }
+.admin-link { color: #1c3f34; font-weight: bold; text-decoration: none; }
+.admin-link:hover { text-decoration: underline; }
+
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 16px; margin-bottom: 28px; }
+.kpi-card { background: #fff; border: 1px solid #e2ddd5; border-radius: 8px; padding: 18px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+.kpi-label { font-size: 12px; color: #777; text-transform: uppercase; margin-bottom: 8px; }
+.kpi-value { font-size: 28px; font-weight: bold; color: #1c3f34; }
+
+.action-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 16px; margin-bottom: 30px; }
+.action-card { display: block; background: #1c3f34; color: #fff; text-decoration: none; padding: 20px; border-radius: 8px; }
+.action-card:hover { opacity: 0.88; }
+.action-card.secondary { background: #fff; color: #1c3f34; border: 2px solid #1c3f34; }
+.action-card h2 { margin: 0 0 6px; font-size: 18px; color: inherit; }
+.action-card p { margin: 0; font-size: 13px; opacity: 0.85; }
+
+.admin-table { width: 100%; border-collapse: collapse; background: #fff; border-radius: 8px; overflow: hidden; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+.admin-table th { background: #1c3f34; color: #fff; padding: 10px 12px; text-align: left; }
+.admin-table td { padding: 10px 12px; border-bottom: 1px solid #eee; }
+.text-center { text-align: center; }
+
+.admin-badge { display: inline-block; padding: 3px 10px; border-radius: 12px; font-size: 12px; font-weight: bold; color: #fff; background: #2980b9; }
+.badge-price_change { background: #e74c3c; }
+.badge-stock_change { background: #f39c12; }
+.badge-order_status_change { background: #2980b9; }
+
+.admin-alert { padding: 10px 14px; border-radius: 6px; margin-bottom: 16px; font-weight: bold; }
+.admin-alert.success { background: #e8f5e9; color: #1e7e34; border: 1px solid #b7dfbe; }
+.admin-alert.error { background: #fdecea; color: #b71c1c; border: 1px solid #f5c6cb; }
+
+.order-status-form { display: flex; flex-wrap: wrap; gap: 6px; align-items: center; }
+.order-status-form select, .order-status-form input { padding: 6px; border: 1px solid #ccc; border-radius: 4px; }
+.order-status-form button { padding: 6px 12px; background: #1c3f34; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+
+.audit-filter { margin-bottom: 16px; }
+.audit-filter select { padding: 8px; border-radius: 4px; border: 1px solid #ccc; }
+
+.order-card { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 16px; margin-bottom: 16px; box-shadow: 0 2px 6px rgba(0,0,0,0.04); }
+.order-card-head { display: flex; justify-content: space-between; align-items: center; }
+.order-timeline { display: flex; gap: 8px; margin-top: 12px; flex-wrap: wrap; }
+.order-timeline .step { padding: 4px 10px; border-radius: 4px; background: #eee; font-size: 12px; }
+.order-timeline .step.active { background: #1c3f34; color: #fff; }
+.order-card-foot { display: flex; justify-content: space-between; align-items: center; margin-top: 16px; padding-top: 12px; border-top: 1px solid #f0f0f0; }
+
+.receipt-box { background: #fff; border: 1px solid #ddd; border-radius: 8px; padding: 30px; box-shadow: 0 2px 8px rgba(0,0,0,0.06); position: relative; }
+.receipt-header { text-align: center; border-bottom: 2px solid #1c3f34; padding-bottom: 12px; margin-bottom: 20px; }
+.receipt-header h2 { color: #1c3f34; font-family: Georgia, serif; margin: 0; }
+.receipt-total { text-align: right; margin-top: 20px; }
+.receipt-total .grand { font-size: 18px; font-weight: bold; color: #1c3f34; }
+.receipt-actions { text-align: center; margin-top: 24px; }
+.receipt-actions button { padding: 10px 20px; background: #1c3f34; color: #fff; border: none; border-radius: 4px; cursor: pointer; }
+.email-log { border: 1px solid #ddd; padding: 12px; margin-bottom: 10px; font-size: 13px; border-radius: 4px; }
+.receipt-table { width: 100%; border-collapse: collapse; margin-top: 20px; }
+.receipt-divider { margin: 30px 0; border: none; border-top: 1px solid #eee; }
+
+.receipt-btn {
+    display: inline-block;
+    padding: 10px 22px;
+    background-color: #1c3f34 !important;
+    color: #ffffff !important;
+    font-size: 14px;
+    font-weight: bold;
+    text-decoration: none !important;
+    border: 1px solid #143027 !important;
+    border-radius: 6px;
+    cursor: pointer;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.15);
+}
+.receipt-btn:hover { background-color: #2a5a4a !important; }
+
+/* Forced Right-Aligned Totals Block */
+.receipt-totals-right {
+    display: flex !important;
+    justify-content: flex-end !important;
+    width: 100% !important;
+    margin-top: 16px !important;
+}
+.receipt-totals-right > div {
+    text-align: right !important;
+    min-width: 240px !important;
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-end !important;
+}
+.receipt-totals-right p {
+    margin: 4px 0 !important;
+    text-align: right !important;
+    width: 100% !important;
+}
+.receipt-totals-right .total-line {
+    font-size: 18px !important;
+    font-weight: bold !important;
+    color: #1c3f34 !important;
+    text-align: right !important;
+}
+
+@media print {
+    .site-header, .site-footer, .no-print, header, footer, nav, .skip-link {
+        display: none !important;
+    }
+    .receipt-box {
+        box-shadow: none !important;
+        border: none !important;
+    }
+}

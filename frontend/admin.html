@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en-MY">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#1c3f34">
+  <title>Shop overview · Admin · KrafBorneo</title>
+  <link rel="stylesheet" href="./assets/css/krafborneo.css">
+  <script src="./assets/js/storefront.js" defer></script>
+</head>
+<body data-page="admin">
+<a href="#main" class="skip-link">Skip to content</a>
+
+<div class="proto-bar">
+  <div class="container proto-bar-inner">
+    <span>KrafBorneo Prototype · Role: <strong id="proto-role-label">Public guest</strong></span>
+    <div class="proto-bar-controls">
+      <button type="button" class="proto-btn" data-set-role="guest">Guest</button>
+      <button type="button" class="proto-btn" data-set-role="member">Member</button>
+      <button type="button" class="proto-btn" data-set-role="admin">Admin</button>
+    </div>
+  </div>
+</div>
+
+<header class="site-header">
+  <div class="container masthead">
+    <a href="./index.html" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
+    <nav class="primary-nav" aria-label="Main navigation" id="shop-nav">
+      <a href="./index.html">Home</a>
+      <a href="./catalog.html">Shop crafts</a>
+      <a href="./index.html#our-story">Our story</a>
+      <a href="./admin.html" aria-current="page" data-admin-nav-link>Admin</a>
+    </nav>
+    <div class="header-actions">
+      <a href="./catalog.html#search" class="header-control search-link" aria-label="Search the catalogue"><span class="icon-search" aria-hidden="true"></span></a>
+      <span id="header-account-slot"><a href="./login.html" class="header-control login-link"><i class="icon-person" aria-hidden="true"></i><span class="control-label">Sign in</span></a></span>
+      <a class="header-control bag-link" href="./cart.html" data-open-drawer aria-label="Shopping bag"><i class="icon-bag" aria-hidden="true"></i><span class="control-label">Bag</span><span class="bag-count" data-cart-count>0</span></a>
+      <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="shop-nav" aria-label="Open navigation"><span></span></button>
+    </div>
+  </div>
+</header>
+
+<main id="main" tabindex="-1">
+  <section id="admin-403" class="container account-page" hidden>
+    <div class="account-card compact center-text">
+      <p class="error-code">403</p>
+      <h1>Access denied</h1>
+      <p class="muted">You do not have permission to open shop administration (Test S1: <code>AuthMiddleware::requireRole('admin')</code>).</p>
+      <p><button type="button" class="btn" id="btn-admin-switch">Switch prototype to Admin</button></p>
+    </div>
+  </section>
+
+  <section id="admin-shell" class="kb-admin" hidden>
+    <span class="adm-label">Shop administration</span>
+    <h1>Shop overview</h1>
+
+    <nav class="adm-nav" aria-label="Administration sections">
+      <a href="#overview" data-adm-tab="overview" aria-current="page">Overview</a>
+      <a href="#products" data-adm-tab="products">Products</a>
+      <a href="#orders" data-adm-tab="orders">Orders</a>
+      <a href="#audit" data-adm-tab="audit">Audit trail</a>
+    </nav>
+
+    <!-- TAB 1: OVERVIEW & LIVE ANALYTICS -->
+    <div data-adm-panel="overview">
+      <form id="analytics-filters" class="adm-filters">
+        <label>Category
+          <select id="adm-f-cat" name="category">
+            <option value="">All categories</option>
+            <option>Heritage Textiles</option>
+            <option>Ethnic Beadwork</option>
+            <option>Rattan, Bemban &amp; Pandanus Weavings</option>
+            <option>Borneo Wood Carvings &amp; Home Decor</option>
+            <option>Sarawak Pottery &amp; Artisan Souvenirs</option>
+          </select>
+        </label>
+        <label>Order status
+          <select id="adm-f-status" name="status">
+            <option value="">All statuses</option>
+            <option>Pending Payment</option>
+            <option>Confirmed</option>
+            <option>Processing</option>
+            <option>Completed</option>
+            <option>Cancelled</option>
+          </select>
+        </label>
+        <button type="reset" class="adm-quiet">Reset filters</button>
+      </form>
+
+      <p class="adm-detail">Filters apply to sales and transactions. Sales exclude shipping and unpaid, cancelled or failed orders. Member and inventory counts cover the whole shop.</p>
+
+      <section class="adm-kpis" aria-label="Key indicators">
+        <article><h2>Merchandise sales</h2><strong data-kpi="sales">RM 0.00</strong></article>
+        <article><h2>Transactions</h2><strong data-kpi="tx">0</strong></article>
+        <article><h2>Registered members</h2><strong data-kpi="members">14</strong></article>
+        <article><h2>Products</h2><strong data-kpi="products">20</strong></article>
+        <article><h2>Low-stock products</h2><strong data-kpi="low">0</strong></article>
+      </section>
+
+      <section class="adm-charts" aria-label="Sales reports">
+        <article class="adm-card">
+          <h2>Sales by category</h2>
+          <div data-chart="by_category"></div>
+          <details class="adm-data"><summary>View sales by category data</summary>
+            <table><thead><tr><th>Category</th><th>Sales (RM)</th></tr></thead><tbody data-series="by_category"></tbody></table>
+          </details>
+        </article>
+        <article class="adm-card">
+          <h2>Sales over time</h2>
+          <div data-chart="by_date"></div>
+          <details class="adm-data"><summary>View sales over time data</summary>
+            <table><thead><tr><th>Date</th><th>Sales (RM)</th></tr></thead><tbody data-series="by_date"></tbody></table>
+          </details>
+        </article>
+        <article class="adm-card">
+          <h2>Orders by status</h2>
+          <div data-chart="by_status"></div>
+          <details class="adm-data"><summary>View orders by status data</summary>
+            <table><thead><tr><th>Status</th><th>Orders</th></tr></thead><tbody data-series="by_status"></tbody></table>
+          </details>
+        </article>
+      </section>
+
+      <section class="adm-card">
+        <h2>Stock to review</h2>
+        <p class="adm-detail">Up to ten products with five units or fewer, lowest stock first.</p>
+        <div id="low-list"></div>
+      </section>
+    </div>
+
+    <!-- TAB 2: PRODUCT CRUD -->
+    <div data-adm-panel="products" hidden>
+      <p id="adm-crud-msg" hidden></p>
+      <div class="adm-card adm-scroll">
+        <h2>Price &amp; stock editor (Audit reason required)</h2>
+        <table class="adm-table">
+          <thead><tr><th>ID</th><th>Craft</th><th>Price (RM)</th><th>Stock</th><th>Audit reason</th><th>Save</th></tr></thead>
+          <tbody id="adm-prod-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 3: ORDERS STATE MACHINE -->
+    <div data-adm-panel="orders" hidden>
+      <p id="adm-ord-msg" hidden></p>
+      <div class="adm-card adm-scroll">
+        <h2>Order status transitions (HTTP 422 state machine guard)</h2>
+        <table class="adm-table">
+          <thead><tr><th>Order #</th><th>Customer</th><th>Total</th><th>Status</th><th>Next status</th><th>Action</th></tr></thead>
+          <tbody id="adm-ord-rows"></tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- TAB 4: AUDIT TRAIL -->
+    <div data-adm-panel="audit" hidden>
+      <div class="adm-card adm-scroll">
+        <h2>Administrative audit trail</h2>
+        <table class="adm-table">
+          <thead><tr><th>ID</th><th>Action</th><th>Target</th><th>Change</th><th>Reason</th><th>Timestamp</th></tr></thead>
+          <tbody id="adm-audit-rows"></tbody>
+        </table>
+      </div>
+    </div>
+  </section>
+</main>
+
+<dialog class="bag-drawer" aria-labelledby="drawer-title" data-cart-drawer>
+  <div class="drawer-header"><h2 id="drawer-title">Your bag</h2><button type="button" data-close-drawer aria-label="Close bag">×</button></div>
+  <p data-drawer-status role="status">Your bag is empty.</p>
+  <ul data-drawer-lines></ul>
+  <div data-drawer-summary hidden>
+    <p class="drawer-subtotal"><span>Subtotal</span><strong data-drawer-total></strong></p>
+    <a class="btn" href="./cart.html">View and edit bag</a>
+    <a class="btn btn-secondary" href="./checkout.html">Checkout</a>
+  </div>
+  <a href="./catalog.html" data-drawer-browse hidden>Explore the collection</a>
+</dialog>
+<div class="cart-toast" data-cart-feedback role="status" aria-live="polite" hidden></div>
+
+<footer class="site-footer">
+  <div class="container footer-inner">
+    <a href="./index.html" class="wordmark" aria-label="KrafBorneo home"><span class="brand-tile" aria-hidden="true"></span>KrafBorneo</a>
+    <span>Sarawak, Malaysia</span>
+    <nav aria-label="Footer navigation">
+      <a href="./catalog.html">Shop crafts</a>
+      <a href="./cart.html">Shopping bag</a>
+      <a href="./profile.html">My account</a>
+    </nav>
+  </div>
+</footer>
+</body>
+</html>
