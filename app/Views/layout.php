@@ -13,10 +13,12 @@ $path = Request::path();
   <meta name="csrf-token" content="<?= e(Csrf::token()) ?>">
   <meta name="theme-color" content="#1c3f34">
   <title><?= e($title) ?></title>
-  <link rel="stylesheet" href="/assets/fonts/fonts.css">
-  <link rel="stylesheet" href="/assets/css/style.css">
+  <link rel="stylesheet" href="<?= asset('/assets/fonts/fonts.css') ?>">
+  <link rel="stylesheet" href="<?= asset('/assets/css/style.css') ?>">
   <link rel="stylesheet" href="/assets/css/catalog.css">
-  <script src="/assets/js/auth.js" defer></script>
+  <link rel="stylesheet" href="/assets/css/cart.css">
+  <script src="<?= asset('/assets/js/auth.js') ?>" defer></script>
+  <script src="/assets/js/cart.js" defer></script>
 </head>
 <body>
 <a href="#main" class="skip-link">Skip to content</a>
@@ -59,7 +61,7 @@ $path = Request::path();
         <button type="button" class="header-control link-reset" data-open="login-dialog" aria-label="Sign in"><i class="icon-person" aria-hidden="true"></i><span class="control-label">Sign in</span></button>
         <a href="/register" class="header-control"<?= $path === '/register' ? ' aria-current="page"' : '' ?>><span class="control-label">Register</span></a>
       <?php endif; ?>
-      <a class="header-control bag-link" href="/checkout" aria-label="Shopping bag"><i class="icon-bag" aria-hidden="true"></i><span class="control-label">Bag</span><span class="bag-count">0</span></a>
+      <a class="header-control bag-link" href="/cart" aria-label="Shopping bag"><i class="icon-bag" aria-hidden="true"></i><span class="bag-count"><?= e((int) ($_SESSION['cart_count'] ?? 0)) ?></span></a>
       <button class="menu-toggle" type="button" aria-expanded="false" aria-controls="shop-nav" aria-label="Open navigation"><span></span></button>
     </div>
   </div>
@@ -83,7 +85,7 @@ $path = Request::path();
     <span>Sarawak, Malaysia</span>
     <nav aria-label="Footer navigation">
       <a href="/products">Shop crafts</a>
-      <a href="/checkout">Shopping bag</a>
+      <a href="/cart">Shopping bag</a>
       <?php if ($user): ?>
         <a href="/member/orders">My orders</a>
         <a href="/profile">My account</a>

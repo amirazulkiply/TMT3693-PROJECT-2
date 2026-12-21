@@ -293,6 +293,13 @@ input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="
 .meter[data-level="4"] span::after { width: 80%; background: #5a8244; }
 .meter[data-level="5"] span::after { width: 100%; background: var(--forest); }
 .meter small { display: block; margin-top: 4px; color: var(--muted); font-size: .82rem; }
+/* View password: the Show / Hide button sits inside the right edge of each password box (added by auth.js) */
+.pw-wrap { position: relative; }
+.field .pw-wrap input { padding-right: 4.4rem; }
+.pw-wrap input::-ms-reveal, .pw-wrap input::-ms-clear { display: none; }   /* Edge has its own eye icon: avoid two buttons */
+.pw-toggle { position: absolute; top: 50%; right: 5px; transform: translateY(-50%); min-height: 32px; padding: 0 .65rem; border: 0; border-radius: 3px; background: transparent; color: var(--forest); font: 600 13px/1 var(--sans); text-decoration: underline; text-underline-offset: 3px; }
+.pw-toggle:hover { background: #eee9de; }
+.pw-toggle:focus-visible { outline: 2px solid var(--forest); outline-offset: 1px; }
 .grid3 { display: grid; grid-template-columns: 7.5rem 1fr 1fr; gap: 1rem; }
 @media (max-width: 560px) { .grid3 { grid-template-columns: 1fr; } }
 .row-actions { display: flex; gap: 12px; flex-wrap: wrap; align-items: center; margin-top: 12px; }
