@@ -30,6 +30,9 @@ $path = Request::path();
       <a href="/"<?= $path === '/' ? ' aria-current="page"' : '' ?>>Home</a>
       <a href="/products"<?= str_starts_with($path, '/products') || str_starts_with($path, '/product') ? ' aria-current="page"' : '' ?>>Shop crafts</a>
       <a href="/#our-story">Our story</a>
+      <?php if ($user): ?>
+        <a href="/member/orders"<?= str_starts_with($path, '/member/orders') ? ' aria-current="page"' : '' ?>>My Orders</a>
+      <?php endif; ?>
       <?php if ($user && $user['role'] === 'admin'): ?>
         <a href="/admin"<?= str_starts_with($path, '/admin') ? ' aria-current="page"' : '' ?>>Admin</a>
       <?php endif; ?>
@@ -41,8 +44,13 @@ $path = Request::path();
           <summary class="header-control" aria-label="Account menu"><i class="icon-person" aria-hidden="true"></i><span class="control-label">Account</span></summary>
           <div class="account-drop">
             <a href="/dashboard">My dashboard</a>
+            <a href="/member/orders">My orders</a>
             <a href="/profile">My profile</a>
-            <?php if ($user['role'] === 'admin'): ?><a href="/admin">Admin area</a><?php endif; ?>
+            <?php if ($user['role'] === 'admin'): ?>
+              <a href="/admin">Admin area</a>
+              <a href="/admin/orders">Manage orders</a>
+              <a href="/admin/audit-logs">Audit trail</a>
+            <?php endif; ?>
             <form method="post" action="/logout">
               <?= Csrf::field() ?>
               <button type="submit">Sign out</button>
@@ -78,7 +86,12 @@ $path = Request::path();
     <nav aria-label="Footer navigation">
       <a href="/products">Shop crafts</a>
       <a href="/cart">Shopping bag</a>
-      <a href="<?= $user ? '/profile' : '/login' ?>">My account</a>
+      <?php if ($user): ?>
+        <a href="/member/orders">My orders</a>
+        <a href="/profile">My account</a>
+      <?php else: ?>
+        <a href="/login">My account</a>
+      <?php endif; ?>
     </nav>
   </div>
 </footer>

@@ -8,7 +8,7 @@
       <?= field('reg', 'full_name', 'Full name', 'text', 'name', $old, $errors, ['autocomplete' => 'name', 'maxlength' => '100']) ?>
       <div class="account-row">
         <?= field('reg', 'email', 'Email address', 'email', 'email', $old, $errors, ['autocomplete' => 'email', 'maxlength' => '100']) ?>
-        <?= field('reg', 'contact_no', 'Mobile number', 'tel', 'phone', $old, $errors, ['autocomplete' => 'tel', 'placeholder' => '0128765432', 'maxlength' => '15']) ?>
+        <?= field('reg', 'contact_no', 'Mobile number', 'tel', 'phone', $old, $errors, ['autocomplete' => 'tel', 'placeholder' => '012-876 5432', 'maxlength' => '20']) ?>
       </div>
       <?= field('reg', 'address', 'Delivery address', 'text', 'address', $old, $errors, ['autocomplete' => 'street-address', 'maxlength' => '200']) ?>
       <div class="grid3">

@@ -52,9 +52,12 @@ final class UserValidator
             $errors['full_name'] = "Full name must be 3 to 100 characters: letters, spaces and ' - . @ / only.";
         }
 
-        // Malaysian mobile: 01 plus 8-9 digits, +60 may replace the leading 0
-        if (!preg_match('/^(\+?60|0)1\d{8,9}$/', $clean['contact_no'])) {
-            $errors['contact_no'] = 'Enter a Malaysian mobile number, for example 0128765432 or +60128765432.';
+        // Malaysian mobile: accepted as 012-876 5432, +60 12-876 5432 or 0128765432, always STORED as 0128765432
+        $phone = self::normalizePhone($clean['contact_no']);
+        if ($phone === null) {
+            $errors['contact_no'] = 'Enter a Malaysian mobile number, for example 012-876 5432, 011-2345 6789 or +60 12-876 5432.';
+        } else {
+            $clean['contact_no'] = $phone;
         }
 
         // Delivery address: 10-200 characters, no control characters
@@ -76,6 +79,26 @@ final class UserValidator
         }
 
         return [$clean, $errors];
+    }
+
+    /**
+     * Malaysian mobile number check. Returns the number in one standard form (0128765432) or null if invalid.
+     *   1. Remove the spaces and dashes people usually type:  "+60 12-876 5432" -> "+60128765432"
+     *   2. Change the country code +60 (or 60) to a leading 0: "+60128765432"    -> "0128765432"
+     *   3. Check the real Malaysian mobile number plan:
+     *        011              + 8 digits  (11 digits in total, e.g. 011-2345 6789)
+     *        010, 012-014,
+     *        016-019          + 7 digits  (10 digits in total, e.g. 012-876 5432)
+     *      015 is not accepted: it is a fixed-line/VoIP range, not a mobile one.
+     * Storing one form keeps the database consistent, so the same number is never saved in three spellings.
+     */
+    public static function normalizePhone(string $raw): ?string
+    {
+        $digits = str_replace([' ', '-'], '', trim($raw));
+        if (preg_match('/^\+?60(1[0-9]+)$/', $digits, $m)) {
+            $digits = '0' . $m[1];
+        }
+        return preg_match('/^01(1[0-9]{8}|[02-46-9][0-9]{7})$/', $digits) ? $digits : null;
     }
 
     /**

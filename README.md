@@ -8,10 +8,10 @@ A mock online store selling authentic Sarawak crafts (Pua Kumbu textiles, ethnic
 
 | Member | Git Branch | Module & Ownership | Status |
 |---|---|---|---|
-| **Member 1** — Muhammad Afiqhaziq (`105145`) | `feat/m1-auth` | Auth, Profile & Security (`AuthController`, `ProfileController`, `AuthMiddleware`, `UserValidator`, `LoginThrottle`, `users` & `login_attempts`) | **100% Complete (38/38 Checks Passed)** |
-| **Member 2 Anastasia Jyntang (`103315`) ** | `feat/m2-catalog` | Catalog, Multi-Filter Search & Pagination (`categories`, `products`, `tags`, `product_tags`) | Planned |
+| **Member 1** — Muhammad Afiqhaziq (`105145`) | `feat/m1-auth` | Auth, Profile & Security (`AuthController`, `ProfileController`, `AuthMiddleware`, `UserValidator`, `LoginThrottle`, `users` & `login_attempts`) | **100% Complete (41/41 Checks Passed)** |
+| **Member 2 — Anastasia Jyntang (`103315`)** | `feat/m2-catalog` | Catalog, Multi-Filter Search & Pagination (`categories`, `products`, `tags`, `product_tags`) | **100% Complete** |
 | **Member 3** | `feat/m3-cart-ajax` | Interactive Cart & Student-Written `fetch()` AJAX (`carts`, `cart_items`, `cart_ajax.js`) | Planned |
-| **Member 4** | `feat/m4-checkout` | Atomic Checkout (`SELECT ... FOR UPDATE`), Shipping Tiers & 5+2 Server Business Rules (`orders`, `order_items`) | Planned |
+| **Member 4** — Evalinda Miun (`104077`) | `feat/m4-checkout` | Atomic Checkout (`SELECT ... FOR UPDATE`), Shipping Tiers & 5+2 Server Business Rules (`orders`, `order_items`) | In Progress |
 | **Member 5** | `feat/m5-admin-crud` | Admin Product/Category CRUD, Secure Image Upload & `audit_logs` | Planned |
 | **Member 6** — Dayangku Siti Nurfatihah (`103835`)| `feat/m6-analytics` | Live Admin Analytics Dashboard, SQL Aggregates & 3 Chart.js Charts + 2 AJAX Filters | Planned |
 | **Member 7** - Siti Nur Amira Binti Zulkiply (`107599`)| `feat/m7-orders-receipt` | Order State Machine, Printable Receipt, Email Logger, Audit Explorer & HTTPS Deployment | Planned |
@@ -22,8 +22,8 @@ A mock online store selling authentic Sarawak crafts (Pua Kumbu textiles, ethnic
 |---|---|
 | Registration, login, logout | `app/Controllers/AuthController.php`, `app/Views/auth/register.php`, `app/Views/auth/login.php` |
 | Profile edit & password change | `app/Controllers/ProfileController.php`, `app/Views/profile/edit.php` |
-| Server-side 5-field rules & bcrypt | `app/Services/UserValidator.php` |
-| Client rules, strength meter & `fetch()` login modal | `public/assets/js/auth.js`, `app/Views/layout.php` |
+| Server-side 5-field rules, Malaysian mobile normalisation (`012-876 5432` -> `0128765432`) & bcrypt | `app/Services/UserValidator.php` |
+| Client rules, strength meter, Show/Hide password button & `fetch()` login modal | `public/assets/js/auth.js`, `public/assets/css/style.css`, `app/Views/layout.php` |
 | RBAC & session management | `app/Middleware/AuthMiddleware.php`, `app/Services/Auth.php`, `app/Core/Session.php` |
 | Central CSRF & security headers | `app/Core/Csrf.php`, `public/index.php`, `app/bootstrap.php` |
 | Brute-force lockout (5 fails / 15 min) | `app/Services/LoginThrottle.php`, table `login_attempts` |
@@ -31,14 +31,28 @@ A mock online store selling authentic Sarawak crafts (Pua Kumbu textiles, ethnic
 | Protected placeholder routes | `app/Controllers/PlaceholderController.php`, `app/Views/dashboard/placeholder.php` |
 | Seeder, automated tests & diagram | `database/seed_users.php`, `tests/run_m1_tests.php`, `docs/architecture_m1.png` |
 
+### Member 2 ( `feat/m2-catalog` ) — Complete Module Map
+
+| Area | Files |
+| --- | --- |
+| Product catalog listing & pagination | `app/Controllers/CatalogController.php`, `app/Views/catalog/index.php` |
+| Multi-filter search & sorting engine | `app/Services/SearchService.php` |
+| Single product detail view & tags | `app/Controllers/CatalogController.php`, `app/Views/catalog/show.php` |
+| Homepage hero, categories & featured crafts | `app/Controllers/HomeController.php`, `app/Views/home.php` |
+| Catalog & homepage CSP-compliant styling | `public/assets/css/catalog.css`, `app/Views/layout.php` |
+| Catalog routes & navigation links | `app/routes.php` |
+| Categories, products, tags & `.webp` seed mapping | `database/02_catalog_seed.sql`, `public/assets/img/product-01.webp` .. `product-20.webp` |
+
 ### Run Locally & Verify (XAMPP / PHP 8.2+)
 
 1. Start **MySQL** in XAMPP Control Panel.
-2. Copy `.env.example` to `.env` (default XAMPP credentials: `root`, empty password).
-3. Create Member 1 tables (`users` & `login_attempts`):
+2. Copy `.env.example` to `.env` (default XAMPP credentials: `root`, empty password, `DB_NAME=krafborneo`).
+3. Create all 12 tables (users, login_attempts, categories, products, tags, product_tags, carts, cart_items, orders, order_items, audit_logs, email_notifications) and load the 20-product catalogue:
    ```powershell
-   Get-Content database\01_users_auth.sql -Raw | C:\xampp\mysql\bin\mysql.exe -u root
+   Get-Content database\schema.sql -Raw | C:\xampp\mysql\bin\mysql.exe -u root
+   Get-Content database\02_catalog_seed.sql -Raw | C:\xampp\mysql\bin\mysql.exe -u root
    ```
+   Both files are safe to run again. `schema.sql` is the single source of truth; the numbered files (`01_users_auth.sql`, `04_orders_checkout.sql`, `02_email_notifications.sql`) create the same tables with the same column types for members who set up module by module.
 4. Seed the two lecturer test accounts:
    ```powershell
    C:\xampp\php\php.exe database\seed_users.php
@@ -51,7 +65,7 @@ A mock online store selling authentic Sarawak crafts (Pua Kumbu textiles, ethnic
    C:\xampp\php\php.exe -S localhost:8000 -t public public/index.php
    ```
    Open `http://localhost:8000`.
-6. Run all 38 automated Member 1 security & functional checks (in a second terminal):
+6. Run all 41 automated Member 1 security & functional checks (in a second terminal):
    ```powershell
    C:\xampp\php\php.exe tests\run_m1_tests.php http://localhost:8000
    ```
