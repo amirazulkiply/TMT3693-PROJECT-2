@@ -1,70 +1,48 @@
 <?php
-
 declare(strict_types=1);
 
 namespace App\Services;
 
-use DomainException;
-
-class UploadService
-{
-    private const ALLOWED_MIME_TYPES = [
+class UploadService {
+    private string $uploadDir;
+    private int $maxSize = 2 * 1024 * 1024; // 2 MB
+    private array $allowedMimes = [
         'image/jpeg' => 'jpg',
         'image/png'  => 'png',
         'image/webp' => 'webp',
     ];
 
-    private const MAX_FILE_SIZE = 2 * 1024 * 1024; // 2MB
+    public function __construct(?string $uploadDir = null) {
+        $this->uploadDir = $uploadDir ?? __DIR__ . '/../../public/assets/uploads/products/';
+        if (!is_dir($this->uploadDir)) {
+            mkdir($this->uploadDir, 0755, true);
+        }
+    }
 
-    /**
-     * Validate and securely store an uploaded product image.
-     *
-     * @param array $file The $_FILES['image'] array
-     * @return string Relative path to the stored image
-     */
-    public function uploadProductImage(array $file): string
-    {
-        if (!isset($file['error']) || is_array($file['error'])) {
-            throw new DomainException('Invalid file upload parameters.');
+    public function uploadProductImage(array $file): array {
+        if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK) {
+            return ['ok' => false, 'error' => 'Error occurred while uploading the image.'];
+        }
+        if (($file['size'] ?? 0) > $this->maxSize) {
+            return ['ok' => false, 'error' => 'Image size must not exceed 2 MB.'];
         }
 
-        switch ($file['error']) {
-            case UPLOAD_ERR_OK:
-                break;
-            case UPLOAD_ERR_NO_FILE:
-                throw new DomainException('No file was uploaded.');
-            case UPLOAD_ERR_INI_SIZE:
-            case UPLOAD_ERR_FORM_SIZE:
-                throw new DomainException('Exceeded maximum file size limit (2MB).');
-            default:
-                throw new DomainException('An unknown error occurred during file upload.');
+        // Check actual MIME type of the file (prevents .php files disguised as images)
+        $finfo = new \finfo(FILEINFO_MIME_TYPE);
+        $mime = $finfo->file($file['tmp_name']);
+        if (!isset($this->allowedMimes[$mime])) {
+            return ['ok' => false, 'error' => 'Allowed formats: JPG, PNG, or WebP only.'];
         }
 
-        if ($file['size'] > self::MAX_FILE_SIZE) {
-            throw new DomainException('Image file size must not exceed 2MB.');
+        // Rename file on the server to ensure it is unique and secure
+        $ext = $this->allowedMimes[$mime];
+        $newFilename = 'kraf-' . bin2hex(random_bytes(8)) . '.' . $ext;
+        $targetPath = $this->uploadDir . $newFilename;
+
+        if (!move_uploaded_file($file['tmp_name'], $targetPath)) {
+            return ['ok' => false, 'error' => 'Failed to save the image file to the server.'];
         }
 
-        // Inspect the actual image, even on hosts without the optional fileinfo extension.
-        $info = @getimagesize($file['tmp_name']);
-        $mimeType = $info['mime'] ?? '';
-        if (!isset(self::ALLOWED_MIME_TYPES[$mimeType])
-            || (class_exists(\finfo::class) && (new \finfo(FILEINFO_MIME_TYPE))->file($file['tmp_name']) !== $mimeType)) {
-            throw new DomainException('Invalid image format. Only JPG, PNG, and WebP are allowed.');
-        }
-
-        $extension = self::ALLOWED_MIME_TYPES[$mimeType];
-        $filename = 'item_' . bin2hex(random_bytes(8)) . '.' . $extension;
-
-        $uploadDir = dirname(__DIR__, 2) . '/public/uploads/products';
-        if (!is_dir($uploadDir) && !mkdir($uploadDir, 0755, true) && !is_dir($uploadDir)) {
-            throw new DomainException('Failed to create the upload directory.');
-        }
-
-        $destination = $uploadDir . '/' . $filename;
-        if (!move_uploaded_file($file['tmp_name'], $destination)) {
-            throw new DomainException('Failed to save the uploaded image.');
-        }
-
-        return '/uploads/products/' . $filename;
+        return ['ok' => true, 'filename' => $newFilename];
     }
 }
