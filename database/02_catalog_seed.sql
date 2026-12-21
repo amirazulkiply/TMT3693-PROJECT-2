@@ -1,4 +1,4 @@
-USE krafborneo_db;
+
 
 -- Seed 5 Sarawak Craft Categories
 INSERT INTO categories (category_id, category_name, slug, description, is_active) VALUES
